@@ -1685,7 +1685,7 @@
     <div class="fx-left">
       <span class="fx-badge">fx</span>
       <span class="formula-text" id="formulaStatus">
-        =KUOTA_KDKMP(Minyak:"1L/Hari/NIK"; Gas_3kg:"1Tbg/Minggu/KK"; Beras_SPHP:"5Pack/Minggu/KK")
+        =KUOTA_KDKMP(Minyak:"1L/Hari/NIK"; Gas_3kg:"4Tbg/Bulan/KK"; Beras_SPHP:"5Pack/Minggu/KK")
       </span>
     </div>
     <span style="font-size:11px; font-weight:700; color:#475569; flex-shrink:0;" id="clockBadge">--:-- WIB</span>
@@ -1870,7 +1870,7 @@
           <div class="stat-num" id="statOilToday">0 L</div>
         </div>
         <div class="stat-box">
-          <div class="stat-label">Gas 3kg Minggu Ini</div>
+          <div class="stat-label">Gas 3kg Bulan Ini</div>
           <div class="stat-num" id="statGasWeek">0 Tbg</div>
         </div>
         <div class="stat-box">
@@ -2316,6 +2316,8 @@
     let selectedCitizenId = null;
     let selectedDateStr = getTodayStr();
     let sphpQty = 1;
+            gasQty = 1;
+    let gasQty = 1;
     let sphpMaxPerWeek = 5;
     let orgName = 'KDKMP Selagedang';
     let regMode = 'nik'; // 'nik' | 'kk'
@@ -3173,8 +3175,13 @@ function jsonOut_(obj) {
       return `${d.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
     }
 
+    function getMonthKey(dateStr) {
+      return String(dateStr || '').slice(0, 7);
+    }
+
     function getQuotaStatusForCitizen(citizen, refDateStr, excludeTxId = null) {
       const targetWeek = getWeekKey(refDateStr);
+      const targetMonth = getMonthKey(refDateStr);
 
       let oilUsed = 0;
       if (citizen && citizen.nik && citizen.nik.length === 16) {
@@ -3187,7 +3194,7 @@ function jsonOut_(obj) {
       let riceUsed = 0;
       if (citizen && citizen.kk && citizen.kk.length === 16) {
         gasUsed = transactions
-          .filter(t => t.id !== excludeTxId && t.item === 'gas' && getWeekKey(t.date) === targetWeek && t.kk === citizen.kk)
+          .filter(t => t.id !== excludeTxId && t.item === 'gas' && getMonthKey(t.date) === targetMonth && t.kk === citizen.kk)
           .reduce((sum, t) => sum + Number(t.qty || 0), 0);
 
         riceUsed = transactions
@@ -3200,12 +3207,13 @@ function jsonOut_(obj) {
         oilMax: 1,
         oilRem: Math.max(0, 1 - oilUsed),
         gasUsed,
-        gasMax: 1,
-        gasRem: Math.max(0, 1 - gasUsed),
+        gasMax: 4,
+        gasRem: Math.max(0, 4 - gasUsed),
         riceUsed,
         riceMax: sphpMaxPerWeek,
         riceRem: Math.max(0, sphpMaxPerWeek - riceUsed),
-        targetWeek
+        targetWeek,
+        targetMonth
       };
     }
 
@@ -3243,6 +3251,7 @@ function jsonOut_(obj) {
           if (found) {
             selectedCitizenId = found.id;
             sphpQty = 1;
+      gasQty = 1;
             lastRecordedItemKey = null;
             document.getElementById('detectedIdTypeBadge').textContent =
               found.nik === digits ? '✓ Ditemukan (No. NIK)' : '✓ Ditemukan (No. KK)';
@@ -3329,6 +3338,7 @@ function jsonOut_(obj) {
       if (!c) return;
       selectedCitizenId = c.id;
       sphpQty = 1;
+      gasQty = 1;
       lastRecordedItemKey = null;
       document.getElementById('searchInput').value = c.nik || c.kk || c.name;
       const dLen = cleanDigits(document.getElementById('searchInput').value).length;
@@ -3379,6 +3389,7 @@ function jsonOut_(obj) {
       input.value = '';
       selectedCitizenId = null;
       sphpQty = 1;
+      gasQty = 1;
       lastRecordedItemKey = null;
       document.getElementById('searchSuggestions').innerHTML = '';
       document.getElementById('detectedIdTypeBadge').textContent = '';
@@ -3795,6 +3806,14 @@ function jsonOut_(obj) {
       }
     }
 
+    function changeGasQty(delta) {
+      const c = citizens.find(x => x.id === selectedCitizenId);
+      const q = c ? getQuotaStatusForCitizen(c, selectedDateStr) : { gasRem: 4 };
+      const maxAllowed = Math.max(1, q.gasRem);
+      gasQty = Math.min(maxAllowed, Math.max(1, gasQty + delta));
+      renderCommodities();
+    }
+
     function changeSphpQty(delta) {
       const c = citizens.find(x => x.id === selectedCitizenId);
       const q = c ? getQuotaStatusForCitizen(c, selectedDateStr) : { riceRem: sphpMaxPerWeek };
@@ -3810,7 +3829,7 @@ function jsonOut_(obj) {
       if (!c) {
         container.innerHTML = `
           ${buildCommodityCardSkeleton('🛢️', 'Minyak Goreng (Minyakita)', '1 Liter / Hari per NIK', '1 Liter')}
-          ${buildCommodityCardSkeleton('🔥', 'Gas LPG 3kg', '1 Tabung / Minggu per KK', '1 Tabung')}
+          ${buildCommodityCardSkeleton('🔥', 'Gas LPG 3kg', '4 Tabung / Bulan per KK', '4 Tabung')}
           ${buildCommodityCardSkeleton('🌾', 'Beras SPHP', `${sphpMaxPerWeek} Pack / Minggu per KK`, `${sphpMaxPerWeek} Pack`)}
         `;
         return;
@@ -3834,18 +3853,43 @@ function jsonOut_(obj) {
         oilBtnHtml = `<button type="button" class="btn-tx btn-tx-ready" onclick="recordTransaction('minyak', 1)">+ Catat 1 Liter Minyak</button>`;
       }
 
-      // 2. GAS LPG 3KG CARD
+      // 2. GAS LPG 3KG CARD (4 Tabung / Bulan per KK)
       let gasCardClass = 'item-card' + (lastRecordedItemKey === 'gas' ? ' just-recorded' : '');
+      let gasStepperHtml = '';
       let gasBtnHtml = '';
+      let gasPartialBadgeHtml = '';
+      const isGasPartial = hasKk && q.gasUsed > 0 && q.gasRem > 0;
+
       if (!hasKk) {
         gasCardClass += ' locked';
         gasBtnHtml = `<button type="button" class="btn-tx btn-tx-locked" onclick="focusInlineComplete('kk')">🔒 Butuh No. KK (16 Digit)</button>`;
       } else if (q.gasRem <= 0) {
         gasCardClass += ' exhausted';
-        gasBtnHtml = `<button type="button" class="btn-tx btn-tx-disabled" disabled>✅ Sudah Diambil (1/1 Tabung)</button>`;
+        gasBtnHtml = `<button type="button" class="btn-tx btn-tx-disabled" disabled>✅ Sudah Diambil (${q.gasUsed}/${q.gasMax} Tabung)</button>`;
       } else {
-        gasCardClass += ' eligible';
-        gasBtnHtml = `<button type="button" class="btn-tx btn-tx-ready" onclick="recordTransaction('gas', 1)">+ Catat 1 Tabung Gas 3kg</button>`;
+        if (gasQty > q.gasRem) gasQty = q.gasRem;
+        if (isGasPartial) {
+          gasCardClass += ' partial-used';
+          gasPartialBadgeHtml = `<div class="partial-status-pill">✓ Sudah Diambil ${q.gasUsed} Tbg (Sisa ${q.gasRem})</div>`;
+        } else {
+          gasCardClass += ' eligible';
+        }
+
+        gasStepperHtml = `
+          <div class="sphp-stepper">
+            <button type="button" class="step-btn" onclick="changeGasQty(-1)">−</button>
+            <span class="step-val">${gasQty} Tabung</span>
+            <button type="button" class="step-btn" onclick="changeGasQty(1)">+</button>
+          </div>
+        `;
+
+        if (lastRecordedItemKey === 'gas') {
+          gasBtnHtml = `<button type="button" class="btn-tx btn-tx-partial btn-tx-flash" onclick="recordTransaction('gas', ${gasQty})">✅ TERSIMPAN! + Tambah ${gasQty} Tbg Lagi</button>`;
+        } else if (isGasPartial) {
+          gasBtnHtml = `<button type="button" class="btn-tx btn-tx-partial" onclick="recordTransaction('gas', ${gasQty})">+ Tambah ${gasQty} Tbg Lagi (Sisa ${q.gasRem})</button>`;
+        } else {
+          gasBtnHtml = `<button type="button" class="btn-tx btn-tx-ready" onclick="recordTransaction('gas', ${gasQty})">+ Catat ${gasQty} Tabung Gas 3kg</button>`;
+        }
       }
 
       // 3. BERAS SPHP CARD (Distinct Royal-Blue partial state when q.riceUsed > 0 && q.riceRem > 0)
@@ -3917,23 +3961,27 @@ function jsonOut_(obj) {
           <div>
             <div class="item-top">
               <span class="item-icon">🔥</span>
-              <span class="item-rule-badge">1 Tbg / Minggu / KK</span>
+              <span class="item-rule-badge">4 Tbg / Bulan / KK</span>
             </div>
+            ${gasPartialBadgeHtml}
             <h4 class="item-name">Gas LPG 3kg</h4>
             <div class="item-sub">Tabung Melon Subsidi</div>
             <div class="quota-meter">
               <div class="quota-numbers">
                 <span style="font-size:11.5px; font-weight:700; color:#475569;">Sisa Kuota:</span>
-                <span class="quota-rem ${!hasKk ? 'muted' : (q.gasRem === 0 ? 'zero' : '')}">
-                  ${hasKk ? `${q.gasRem} / 1 Tabung` : 'Terkunci'}
+                <span class="quota-rem ${!hasKk ? 'muted' : (q.gasRem === 0 ? 'zero' : (isGasPartial ? 'partial' : ''))}">
+                  ${hasKk ? `${q.gasRem} / ${q.gasMax} Tabung` : 'Terkunci'}
                 </span>
               </div>
               <div class="progress-track">
-                <div class="progress-fill ${q.gasRem === 0 ? 'full' : ''}" style="width:${hasKk ? (q.gasUsed / 1) * 100 : 0}%"></div>
+                <div class="progress-fill ${q.gasRem === 0 ? 'full' : (isGasPartial ? 'partial' : '')}" style="width:${hasKk ? Math.min(100, (q.gasUsed / Math.max(1, q.gasMax)) * 100) : 0}%"></div>
               </div>
             </div>
           </div>
-          <div>${gasBtnHtml}</div>
+          <div>
+            ${gasStepperHtml}
+            ${gasBtnHtml}
+          </div>
         </div>
 
         <!-- Beras SPHP -->
@@ -4012,7 +4060,7 @@ function jsonOut_(obj) {
         if (q.oilRem < qty) return showToast('Kuota Minyak Goreng hari ini sudah habis!', 'error');
       } else if (itemKey === 'gas') {
         if (!c.kk || c.kk.length !== 16) return showToast('Butuh 16 digit No. KK untuk Gas LPG 3kg.', 'error');
-        if (q.gasRem < qty) return showToast('Kuota Gas LPG 3kg minggu ini sudah habis!', 'error');
+        if (q.gasRem < qty) return showToast(`Sisa kuota Gas LPG 3kg bulan ini hanya ${q.gasRem} tabung.`, 'error');
       } else if (itemKey === 'beras') {
         if (!c.kk || c.kk.length !== 16) return showToast('Butuh 16 digit No. KK untuk Beras SPHP.', 'error');
         if (q.riceRem < qty) return showToast(`Sisa kuota Beras SPHP hanya ${q.riceRem} pack.`, 'error');
@@ -4037,6 +4085,7 @@ function jsonOut_(obj) {
       queueCloudSync('put', `transactions/${tx.id}`, tx);
 
       sphpQty = 1;
+      gasQty = 1;
       lastRecordedItemKey = itemKey;
       refreshAllUI();
       triggerHaptic(35);
@@ -4461,12 +4510,13 @@ function jsonOut_(obj) {
     function renderDatabaseTab() {
       const today = getTodayStr();
       const curWeek = getWeekKey(today);
+      const curMonth = getMonthKey(today);
 
       document.getElementById('statCitizens').textContent = citizens.length;
       document.getElementById('statOilToday').textContent =
         transactions.filter(t => t.item === 'minyak' && t.date === today).reduce((s, t) => s + Number(t.qty || 0), 0) + ' L';
       document.getElementById('statGasWeek').textContent =
-        transactions.filter(t => t.item === 'gas' && getWeekKey(t.date) === curWeek).reduce((s, t) => s + Number(t.qty || 0), 0) + ' Tbg';
+        transactions.filter(t => t.item === 'gas' && getMonthKey(t.date) === curMonth).reduce((s, t) => s + Number(t.qty || 0), 0) + ' Tbg';
       document.getElementById('statRiceWeek').textContent =
         transactions.filter(t => t.item === 'beras' && getWeekKey(t.date) === curWeek).reduce((s, t) => s + Number(t.qty || 0), 0) + ' Pack';
 
@@ -5588,7 +5638,7 @@ function jsonOut_(obj) {
       if (rib) rib.textContent = sphpMaxPerWeek;
       const fx = document.getElementById('formulaStatus');
       if (fx) {
-        fx.textContent = `=KUOTA_${safeSlug.toUpperCase()}(Minyak:"1L/Hari/NIK"; Gas_3kg:"1Tbg/Minggu/KK"; Beras_SPHP:"${sphpMaxPerWeek}Pack/Minggu/KK")`;
+        fx.textContent = `=KUOTA_${safeSlug.toUpperCase()}(Minyak:"1L/Hari/NIK"; Gas_3kg:"4Tbg/Bulan/KK"; Beras_SPHP:"${sphpMaxPerWeek}Pack/Minggu/KK")`;
       }
       syncBatchSphpDropdown();
       const kkInput = document.getElementById('batchSphpKk');
