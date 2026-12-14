@@ -1685,7 +1685,7 @@
     <div class="fx-left">
       <span class="fx-badge">fx</span>
       <span class="formula-text" id="formulaStatus">
-        =KUOTA_KDKMP(Minyak:"1L/Hari/NIK"; Gas_3kg:"4Tbg/Bulan/KK"; Beras_SPHP:"5Pack/Minggu/KK")
+        =KUOTA_KDKMP(Minyak:"1L/Hari/KK"; Gas_3kg:"4Tbg/Bulan/KK"; Beras_SPHP:"5Pack/Minggu/KK")
       </span>
     </div>
     <span style="font-size:11px; font-weight:700; color:#475569; flex-shrink:0;" id="clockBadge">--:-- WIB</span>
@@ -2045,14 +2045,14 @@
         </div>
         <div class="form-group">
           <label class="form-label">
-            <span>No. NIK (16 Digit — untuk Minyak Goreng)</span>
+            <span>No. NIK (16 Digit — Wajib untuk Sistem MAP Pertamina)</span>
             <span id="editCitizenNikLen" style="color:var(--excel-green);">0/16</span>
           </label>
           <input type="tel" maxlength="16" id="editCitizenNik" class="form-input mono-input" placeholder="Kosongkan jika belum ada..." oninput="updateEditCitizenDigitCounters()" />
         </div>
         <div class="form-group">
           <label class="form-label">
-            <span>No. KK (16 Digit — untuk Gas 3kg &amp; SPHP)</span>
+            <span>No. KK (16 Digit — Kunci Kuota Semua Komoditas)</span>
             <span id="editCitizenKkLen" style="color:var(--excel-green);">0/16</span>
           </label>
           <input type="tel" maxlength="16" id="editCitizenKk" class="form-input mono-input" placeholder="Kosongkan jika belum ada..." oninput="updateEditCitizenDigitCounters()" />
@@ -3214,15 +3214,13 @@ function jsonOut_(obj) {
       const targetMonth = getMonthKey(refDateStr);
 
       let oilUsed = 0;
-      if (citizen && citizen.nik && citizen.nik.length === 16) {
-        oilUsed = transactions
-          .filter(t => t.id !== excludeTxId && t.item === 'minyak' && t.date === refDateStr && t.nik === citizen.nik)
-          .reduce((sum, t) => sum + Number(t.qty || 0), 0);
-      }
-
       let gasUsed = 0;
       let riceUsed = 0;
       if (citizen && citizen.kk && citizen.kk.length === 16) {
+        oilUsed = transactions
+          .filter(t => t.id !== excludeTxId && t.item === 'minyak' && t.date === refDateStr && t.kk === citizen.kk)
+          .reduce((sum, t) => sum + Number(t.qty || 0), 0);
+
         gasUsed = transactions
           .filter(t => t.id !== excludeTxId && t.item === 'gas' && getMonthKey(t.date) === targetMonth && t.kk === citizen.kk)
           .reduce((sum, t) => sum + Number(t.qty || 0), 0);
@@ -3666,7 +3664,7 @@ function jsonOut_(obj) {
         if (!hasKk) {
           completeInlineHtml = `
             <div class="inline-complete-box">
-              <div class="inline-complete-title">Lengkapi No. KK (16 Digit) untuk membuka kuota Gas 3kg &amp; Beras SPHP:</div>
+              <div class="inline-complete-title">🔒 Lengkapi No. KK (16 Digit) untuk membuka kuota semua sembako (Minyak, Gas 3kg &amp; SPHP):</div>
               <div class="inline-input-row">
                 <input type="tel" maxlength="16" id="inlineCompleteKk" class="form-input mono-input" placeholder="Ketik 16 digit No. KK..." />
                 <button type="button" class="btn btn-warn" onclick="completeCitizenId('${selected.id}', 'kk')">Simpan KK</button>
@@ -3675,14 +3673,43 @@ function jsonOut_(obj) {
           `;
         } else if (!hasNik) {
           completeInlineHtml = `
-            <div class="inline-complete-box" style="background:#F0F9FF; border-color:#38BDF8;">
-              <div class="inline-complete-title" style="color:#075985;">Lengkapi No. NIK (16 Digit) untuk membuka kuota Minyak Goreng:</div>
+            <div class="inline-complete-box" style="background:#FFFBEB; border-color:#F59E0B;">
+              <div class="inline-complete-title" style="color:#92400E;">🪪 Lengkapi No. NIK (16 Digit) pembeli ini (Wajib untuk input sistem MAP Pertamina):</div>
               <div class="inline-input-row">
-                <input type="tel" maxlength="16" id="inlineCompleteNik" class="form-input mono-input" placeholder="Ketik 16 digit No. NIK..." />
+                <input type="tel" maxlength="16" id="inlineCompleteNik" class="form-input mono-input" placeholder="Ketik 16 digit No. NIK KTP..." />
                 <button type="button" class="btn btn-green" onclick="completeCitizenId('${selected.id}', 'nik')">Simpan NIK</button>
               </div>
             </div>
           `;
+        }
+
+        // Check if another member in the same KK already used quota today/this month/this week
+        let sameKkAlertHtml = '';
+        if (hasKk) {
+          const curQ = getQuotaStatusForCitizen(selected, selectedDateStr);
+          const targetMonth = getMonthKey(selectedDateStr);
+          const targetWeek = getWeekKey(selectedDateStr);
+          const kkTxs = transactions.filter(t => t.kk === selected.kk && (
+            (t.item === 'minyak' && t.date === selectedDateStr) ||
+            (t.item === 'gas' && getMonthKey(t.date) === targetMonth) ||
+            (t.item === 'beras' && getWeekKey(t.date) === targetWeek)
+          ));
+          if (kkTxs.length > 0) {
+            const txLines = kkTxs.slice(0, 5).map(t => {
+              const otherBadge = (t.nik && selected.nik && t.nik !== selected.nik)
+                ? ' <span style="background:#FEE2E2; color:#991B1B; padding:1px 5px; border-radius:4px; font-weight:800;">NIK Beda / 1 KK</span>'
+                : '';
+              return `<div style="font-size:11px; color:#7C2D12; padding:2px 0; border-top:1px dashed #FED7AA;">• <strong>${escapeHtml(t.name)}</strong> (${t.nik || 'Tanpa NIK'}) — ${escapeHtml(t.itemLabel)} (${formatDateIndo(t.date)})${otherBadge}</div>`;
+            }).join('');
+            sameKkAlertHtml = `
+              <div style="background:#FFF7ED; border:1px solid #FDBA74; border-radius:8px; padding:7px 9px; margin-top:8px;">
+                <div style="font-size:11px; font-weight:800; color:#9A3412; margin-bottom:3px;">
+                  ⚠️ Riwayat Pemakaian Kuota KK Ini (Periode Aktif):
+                </div>
+                ${txLines}
+              </div>
+            `;
+          }
         }
 
         // Find all family members sharing the same No. KK
@@ -3733,15 +3760,16 @@ function jsonOut_(obj) {
             </div>
             <div class="id-grid">
               <div class="id-cell">
-                <div class="id-label">No. NIK (Minyak)</div>
+                <div class="id-label">No. NIK (Input MAP)</div>
                 <div class="id-val">${hasNik ? selected.nik : '<span style="color:#D97706;">Belum diisi</span>'}</div>
               </div>
               <div class="id-cell">
-                <div class="id-label">No. KK (Gas &amp; SPHP)</div>
+                <div class="id-label">No. KK (Kuota Keluarga)</div>
                 <div class="id-val">${hasKk ? selected.kk : '<span style="color:#D97706;">Belum diisi</span>'}</div>
               </div>
             </div>
             ${completeInlineHtml}
+            ${sameKkAlertHtml}
             ${kkFamilyBoxHtml}
           </div>
         `;
@@ -3785,10 +3813,10 @@ function jsonOut_(obj) {
             ${existingKkBannerHtml}
             <div class="reg-switch-row">
               <button type="button" class="reg-type-btn ${isNikMode ? 'active' : ''}" onclick="setRegMode('nik')">
-                🪪 Angka ini No. NIK<br><span style="font-size:10px; font-weight:500;">(Bisa beli Minyak tanpa KK)</span>
+                🪪 Angka ini No. NIK<br><span style="font-size:10px; font-weight:500;">(Scan/Ketik KTP Pembeli)</span>
               </button>
               <button type="button" class="reg-type-btn ${!isNikMode ? 'active' : ''}" onclick="setRegMode('kk')">
-                👪 Angka ini No. KK<br><span style="font-size:10px; font-weight:500;">(Bisa beli SPHP &amp; Gas)</span>
+                👪 Angka ini No. KK<br><span style="font-size:10px; font-weight:500;">(Kunci Kuota Keluarga)</span>
               </button>
             </div>
 
@@ -3800,18 +3828,18 @@ function jsonOut_(obj) {
             ${isNikMode ? `
               <div class="form-group">
                 <label class="form-label">
-                  <span>No. KK (16 Digit)</span>
-                  <span style="color:#15803D;">Opsional jika hanya beli Minyak</span>
+                  <span>No. KK (16 Digit) *</span>
+                  <span style="color:#B45309;">Wajib untuk buka kuota KK</span>
                 </label>
-                <input type="tel" maxlength="16" id="regSecondIdInput" class="form-input mono-input" placeholder="Kosongkan jika tidak bawa KK..." oninput="captureDraftRegForm('${digits}')" />
+                <input type="tel" maxlength="16" id="regSecondIdInput" class="form-input mono-input" placeholder="Masukkan 16 digit No. KK..." oninput="captureDraftRegForm('${digits}')" />
               </div>
             ` : `
               <div class="form-group">
                 <label class="form-label">
-                  <span>No. NIK Pembeli (16 Digit)</span>
-                  <span style="color:#15803D;">Opsional jika hanya bawa KK</span>
+                  <span>No. NIK Pembeli (16 Digit) *</span>
+                  <span style="color:#B45309;">Wajib untuk input MAP Pertamina</span>
                 </label>
-                <input type="tel" maxlength="16" id="regSecondIdInput" class="form-input mono-input" placeholder="Kosongkan jika tidak dicatat..." oninput="captureDraftRegForm('${digits}')" />
+                <input type="tel" maxlength="16" id="regSecondIdInput" class="form-input mono-input" placeholder="Masukkan 16 digit No. NIK KTP..." oninput="captureDraftRegForm('${digits}')" />
               </div>
             `}
 
@@ -4072,7 +4100,7 @@ function jsonOut_(obj) {
 
       if (!c) {
         container.innerHTML = `
-          ${buildCommodityCardSkeleton('🛢️', 'Minyak Goreng (Minyakita)', '1 Liter / Hari per NIK', '1 Liter')}
+          ${buildCommodityCardSkeleton('🛢️', 'Minyak Goreng (Minyakita)', '1 Liter / Hari per KK', '1 Liter')}
           ${buildCommodityCardSkeleton('🔥', 'Gas LPG 3kg', '4 Tabung / Bulan per KK', '4 Tabung')}
           ${buildCommodityCardSkeleton('🌾', 'Beras SPHP', `${sphpMaxPerWeek} Pack / Minggu per KK`, `${sphpMaxPerWeek} Pack`)}
         `;
@@ -4083,15 +4111,18 @@ function jsonOut_(obj) {
       const hasNik = c.nik && c.nik.length === 16;
       const hasKk = c.kk && c.kk.length === 16;
 
-      // 1. MINYAK GORENG CARD
+      // 1. MINYAK GORENG CARD (1 Liter / Hari per KK, tetap wajib NIK untuk MAP)
       let oilCardClass = 'item-card' + (lastRecordedItemKey === 'minyak' ? ' just-recorded' : '');
       let oilBtnHtml = '';
-      if (!hasNik) {
+      if (!hasKk) {
         oilCardClass += ' locked';
-        oilBtnHtml = `<button type="button" class="btn-tx btn-tx-locked" onclick="focusInlineComplete('nik')">🔒 Butuh No. NIK (16 Digit)</button>`;
+        oilBtnHtml = `<button type="button" class="btn-tx btn-tx-locked" onclick="focusInlineComplete('kk')">🔒 Butuh No. KK (16 Digit)</button>`;
+      } else if (!hasNik) {
+        oilCardClass += ' locked';
+        oilBtnHtml = `<button type="button" class="btn-tx btn-tx-locked" onclick="focusInlineComplete('nik')">🪪 Isi No. NIK Dulu (MAP)</button>`;
       } else if (q.oilRem <= 0) {
         oilCardClass += ' exhausted';
-        oilBtnHtml = `<button type="button" class="btn-tx btn-tx-disabled" disabled>✅ Sudah Diambil (1/1 Liter)</button>`;
+        oilBtnHtml = `<button type="button" class="btn-tx btn-tx-disabled" disabled>✅ Kuota KK Habis (1/1 Liter)</button>`;
       } else {
         oilCardClass += ' eligible';
         oilBtnHtml = `<button type="button" class="btn-tx btn-tx-ready" onclick="recordTransaction('minyak', 1)">+ Catat 1 Liter Minyak</button>`;
@@ -4107,6 +4138,9 @@ function jsonOut_(obj) {
       if (!hasKk) {
         gasCardClass += ' locked';
         gasBtnHtml = `<button type="button" class="btn-tx btn-tx-locked" onclick="focusInlineComplete('kk')">🔒 Butuh No. KK (16 Digit)</button>`;
+      } else if (!hasNik) {
+        gasCardClass += ' locked';
+        gasBtnHtml = `<button type="button" class="btn-tx btn-tx-locked" onclick="focusInlineComplete('nik')">🪪 Isi No. NIK Dulu (MAP)</button>`;
       } else if (q.gasRem <= 0) {
         gasCardClass += ' exhausted';
         gasBtnHtml = `<button type="button" class="btn-tx btn-tx-disabled" disabled>✅ Sudah Diambil (${q.gasUsed}/${q.gasMax} Tabung)</button>`;
@@ -4146,6 +4180,9 @@ function jsonOut_(obj) {
       if (!hasKk) {
         riceCardClass += ' locked';
         riceBtnHtml = `<button type="button" class="btn-tx btn-tx-locked" onclick="focusInlineComplete('kk')">🔒 Butuh No. KK (16 Digit)</button>`;
+      } else if (!hasNik) {
+        riceCardClass += ' locked';
+        riceBtnHtml = `<button type="button" class="btn-tx btn-tx-locked" onclick="focusInlineComplete('nik')">🪪 Isi No. NIK Dulu (MAP)</button>`;
       } else if (q.riceRem <= 0) {
         riceCardClass += ' exhausted';
         riceBtnHtml = `<button type="button" class="btn-tx btn-tx-disabled" disabled>✅ Sudah Diambil (${q.riceUsed}/${q.riceMax} Pack)</button>`;
@@ -4181,19 +4218,19 @@ function jsonOut_(obj) {
           <div>
             <div class="item-top">
               <span class="item-icon">🛢️</span>
-              <span class="item-rule-badge">1L / Hari / NIK</span>
+              <span class="item-rule-badge">1L / Hari / KK</span>
             </div>
             <h4 class="item-name">Minyak Goreng</h4>
             <div class="item-sub">Minyakita Subsidi</div>
             <div class="quota-meter">
               <div class="quota-numbers">
-                <span style="font-size:11.5px; font-weight:700; color:#475569;">Sisa Kuota:</span>
-                <span class="quota-rem ${!hasNik ? 'muted' : (q.oilRem === 0 ? 'zero' : '')}">
-                  ${hasNik ? `${q.oilRem} / 1 Liter` : 'Terkunci'}
+                <span style="font-size:11.5px; font-weight:700; color:#475569;">Sisa Kuota KK:</span>
+                <span class="quota-rem ${(!hasKk || !hasNik) ? 'muted' : (q.oilRem === 0 ? 'zero' : '')}">
+                  ${hasKk ? `${q.oilRem} / 1 Liter` : 'Terkunci'}
                 </span>
               </div>
               <div class="progress-track">
-                <div class="progress-fill ${q.oilRem === 0 ? 'full' : ''}" style="width:${hasNik ? (q.oilUsed / 1) * 100 : 0}%"></div>
+                <div class="progress-fill ${q.oilRem === 0 ? 'full' : ''}" style="width:${hasKk ? (q.oilUsed / 1) * 100 : 0}%"></div>
               </div>
             </div>
           </div>
@@ -4298,16 +4335,28 @@ function jsonOut_(obj) {
       const c = citizens.find(x => x.id === selectedCitizenId);
       if (!c) return;
 
+      if (!c.kk || c.kk.length !== 16) {
+        return showToast('Butuh 16 digit No. KK untuk mengecek kuota keluarga.', 'error');
+      }
+      if (!c.nik || c.nik.length !== 16) {
+        return showToast('Butuh 16 digit No. NIK pembeli (wajib untuk input MAP Pertamina).', 'error');
+      }
+
       const q = getQuotaStatusForCitizen(c, selectedDateStr);
       if (itemKey === 'minyak') {
-        if (!c.nik || c.nik.length !== 16) return showToast('Butuh 16 digit No. NIK untuk Minyak Goreng.', 'error');
-        if (q.oilRem < qty) return showToast('Kuota Minyak Goreng hari ini sudah habis!', 'error');
+        if (q.oilRem < qty) {
+          const prevOilTx = transactions.find(t => t.item === 'minyak' && t.date === selectedDateStr && t.kk === c.kk);
+          const who = prevOilTx ? ` oleh ${prevOilTx.name} (NIK: ${prevOilTx.nik || '-'})` : '';
+          return showToast(`Kuota Minyak Goreng hari ini untuk KK ini sudah habis${who}!`, 'error');
+        }
       } else if (itemKey === 'gas') {
-        if (!c.kk || c.kk.length !== 16) return showToast('Butuh 16 digit No. KK untuk Gas LPG 3kg.', 'error');
-        if (q.gasRem < qty) return showToast(`Sisa kuota Gas LPG 3kg bulan ini hanya ${q.gasRem} tabung.`, 'error');
+        if (q.gasRem < qty) {
+          return showToast(`Sisa kuota Gas LPG 3kg bulan ini untuk KK ini hanya ${q.gasRem} tabung.`, 'error');
+        }
       } else if (itemKey === 'beras') {
-        if (!c.kk || c.kk.length !== 16) return showToast('Butuh 16 digit No. KK untuk Beras SPHP.', 'error');
-        if (q.riceRem < qty) return showToast(`Sisa kuota Beras SPHP hanya ${q.riceRem} pack.`, 'error');
+        if (q.riceRem < qty) {
+          return showToast(`Sisa kuota Beras SPHP minggu ini untuk KK ini hanya ${q.riceRem} pack.`, 'error');
+        }
       }
 
       const label = buildItemLabel(itemKey, qty);
@@ -5889,7 +5938,7 @@ function jsonOut_(obj) {
       if (rib) rib.textContent = sphpMaxPerWeek;
       const fx = document.getElementById('formulaStatus');
       if (fx) {
-        fx.textContent = `=KUOTA_${safeSlug.toUpperCase()}(Minyak:"1L/Hari/NIK"; Gas_3kg:"4Tbg/Bulan/KK"; Beras_SPHP:"${sphpMaxPerWeek}Pack/Minggu/KK")`;
+        fx.textContent = `=KUOTA_${safeSlug.toUpperCase()}(Minyak:"1L/Hari/KK"; Gas_3kg:"4Tbg/Bulan/KK"; Beras_SPHP:"${sphpMaxPerWeek}Pack/Minggu/KK")`;
       }
       syncBatchSphpDropdown();
       const kkInput = document.getElementById('batchSphpKk');
