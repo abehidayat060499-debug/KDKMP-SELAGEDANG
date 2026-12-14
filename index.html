@@ -2576,6 +2576,31 @@
         }
       });
 
+      // Expand any legacy extraNiks into individual citizen entries sharing the same KK
+      const expandedExtra = [];
+      citizens.forEach(c => {
+        if (Array.isArray(c.extraNiks) && c.extraNiks.length > 0) {
+          c.extraNiks.forEach((xNik, idx) => {
+            const cleanX = cleanDigits(xNik);
+            if (cleanX.length === 16 && !citizens.some(ex => ex.nik === cleanX) && !expandedExtra.some(ex => ex.nik === cleanX)) {
+              expandedExtra.push({
+                id: uid(),
+                name: `${c.name} (Anggota ${idx + 2})`,
+                nik: cleanX,
+                kk: c.kk || '',
+                extraNiks: [],
+                createdAt: c.createdAt || new Date().toISOString()
+              });
+            }
+          });
+          c.extraNiks = [];
+          citizensFixed++;
+        }
+      });
+      if (expandedExtra.length > 0) {
+        citizens.push(...expandedExtra);
+        citizensFixed += expandedExtra.length;
+      }
       if (citizensFixed > 0) saveCitizensLocal(false);
       if (txsFixed > 0) saveTransactionsLocal(false);
       return citizensFixed + txsFixed;
@@ -3219,13 +3244,25 @@ function jsonOut_(obj) {
     /* =====================================================================
        SEARCH, FIXED NUMPAD & EXACT CITIZEN LOOKUP (FIXES #1 & #2)
     ===================================================================== */
+    function findCitizenByNikOnly(nikDigits) {
+      if (!nikDigits || nikDigits.length !== 16) return null;
+      return citizens.find(c =>
+        c.nik === nikDigits ||
+        (Array.isArray(c.extraNiks) && c.extraNiks.includes(nikDigits))
+      ) || null;
+    }
+
+    function findCitizensByKk(kkDigits) {
+      if (!kkDigits || kkDigits.length !== 16) return [];
+      return citizens.filter(c => c.kk === kkDigits);
+    }
+
     function findCitizenBy16Digit(digits) {
       if (!digits || digits.length !== 16) return null;
-      return citizens.find(c =>
-        c.nik === digits ||
-        c.kk === digits ||
-        (Array.isArray(c.extraNiks) && c.extraNiks.includes(digits))
-      ) || null;
+      const byNik = findCitizenByNikOnly(digits);
+      if (byNik) return byNik;
+      const byKk = findCitizensByKk(digits);
+      return byKk.length > 0 ? byKk[0] : null;
     }
 
     function handleSearchInput() {
@@ -3246,14 +3283,25 @@ function jsonOut_(obj) {
         document.getElementById('searchSuggestions').innerHTML = '';
 
         if (digits.length === 16) {
-          const found = findCitizenBy16Digit(digits);
-          if (found) {
-            selectedCitizenId = found.id;
+          const byNik = findCitizenByNikOnly(digits);
+          const byKkList = findCitizensByKk(digits);
+
+          if (byNik) {
+            selectedCitizenId = byNik.id;
             sphpQty = 1;
-      gasQty = 1;
+            gasQty = 1;
+            lastRecordedItemKey = null;
+            document.getElementById('detectedIdTypeBadge').textContent = '✓ Ditemukan (No. NIK)';
+          } else if (byKkList.length > 0) {
+            // Keep selectedCitizenId if already picked from this KK, otherwise auto-select first member
+            if (!byKkList.some(m => m.id === selectedCitizenId)) {
+              selectedCitizenId = byKkList[0].id;
+            }
+            sphpQty = 1;
+            gasQty = 1;
             lastRecordedItemKey = null;
             document.getElementById('detectedIdTypeBadge').textContent =
-              found.nik === digits ? '✓ Ditemukan (No. NIK)' : '✓ Ditemukan (No. KK)';
+              `👪 No. KK Ditemukan (${byKkList.length} Anggota)`;
           } else {
             selectedCitizenId = null;
             lastRecordedItemKey = null;
@@ -3332,14 +3380,16 @@ function jsonOut_(obj) {
       `;
     }
 
-    function selectCitizen(id) {
+    function selectCitizen(id, keepCurrentSearch = false) {
       const c = citizens.find(x => x.id === id);
       if (!c) return;
       selectedCitizenId = c.id;
       sphpQty = 1;
       gasQty = 1;
       lastRecordedItemKey = null;
-      document.getElementById('searchInput').value = c.nik || c.kk || c.name;
+      if (!keepCurrentSearch) {
+        document.getElementById('searchInput').value = c.nik || c.kk || c.name;
+      }
       const dLen = cleanDigits(document.getElementById('searchInput').value).length;
       document.getElementById('digitCounter').textContent = `${dLen} / 16 digit`;
       document.getElementById('digitCounter').classList.toggle('ok', dLen === 16);
@@ -3535,6 +3585,43 @@ function jsonOut_(obj) {
           `;
         }
 
+        // Find all family members sharing the same No. KK
+        const kkMembers = hasKk ? findCitizensByKk(selected.kk) : [selected];
+        let kkFamilyBoxHtml = '';
+        if (hasKk) {
+          const membersHtml = kkMembers.map(m => {
+            const isCur = m.id === selected.id;
+            const mNik = (m.nik && m.nik.length === 16) ? m.nik : 'Belum ada NIK';
+            return `
+              <div onclick="selectCitizen('${m.id}', true)" style="display:flex; align-items:center; justify-content:space-between; gap:6px; padding:6px 8px; border-radius:7px; cursor:pointer; border:1.5px solid ${isCur ? '#107C41' : '#CBD5E1'}; background:${isCur ? '#E8F5EE' : '#FFFFFF'}; margin-bottom:5px;">
+                <div style="min-width:0;">
+                  <div style="font-size:12.5px; font-weight:800; color:#0F172A; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                    ${isCur ? '✅ ' : '👤 '}${escapeHtml(m.name)}
+                  </div>
+                  <div style="font-family:monospace; font-size:10.5px; color:#475569;">NIK: ${mNik}</div>
+                </div>
+                <span style="font-size:10.5px; font-weight:700; color:${isCur ? '#0B5A2F' : '#0369A1'}; flex-shrink:0;">
+                  ${isCur ? 'Aktif' : 'Pilih →'}
+                </span>
+              </div>
+            `;
+          }).join('');
+
+          kkFamilyBoxHtml = `
+            <div style="background:#F0F9FF; border:1px solid #BAE6FD; border-radius:8px; padding:8px 9px; margin-top:8px;">
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:6px;">
+                <span style="font-size:11px; font-weight:800; color:#075985;">
+                  👪 Anggota Terdaftar di KK ini (${kkMembers.length} Orang):
+                </span>
+                <button type="button" class="btn btn-green btn-sm" style="min-height:28px; padding:3px 8px; font-size:11px;" onclick="startAddMemberToKk('${selected.kk}')">
+                  + Anggota Baru (NIK Beda)
+                </button>
+              </div>
+              ${membersHtml}
+            </div>
+          `;
+        }
+
         container.innerHTML = `
           <div class="profile-box">
             <div class="profile-header">
@@ -3555,21 +3642,47 @@ function jsonOut_(obj) {
               </div>
             </div>
             ${completeInlineHtml}
+            ${kkFamilyBoxHtml}
           </div>
         `;
         return;
       }
 
-      // CASE 2: 16 Digits Entered & Not Registered -> Two-Way Flexible Registration Form
+      // CASE 2: 16 Digits Entered & Not Registered (or adding new NIK member to an existing KK)
       if (digits.length === 16) {
+        const existingKkMembers = findCitizensByKk(digits);
+        const isAddingToExistingKk = existingKkMembers.length > 0;
+        if (isAddingToExistingKk && regMode !== 'kk') {
+          regMode = 'kk';
+        }
         const isNikMode = (regMode === 'nik');
         const savedName = (draftRegState.primaryDigits === digits) ? draftRegState.name : '';
         const savedSecond = (draftRegState.primaryDigits === digits) ? draftRegState.secondId : '';
+
+        let existingKkBannerHtml = '';
+        if (isAddingToExistingKk) {
+          existingKkBannerHtml = `
+            <div style="background:#EFF6FF; border:1px solid #93C5FD; border-radius:7px; padding:7px 9px; margin-bottom:8px; font-size:11.5px; color:#1E3A8A;">
+              <div style="font-weight:800; margin-bottom:4px;">👪 No. KK ini sudah dipakai oleh ${existingKkMembers.length} anggota:</div>
+              ${existingKkMembers.map(m => `
+                <div style="display:flex; justify-content:space-between; align-items:center; padding:3px 0; border-top:1px dashed #BFDBFE;">
+                  <span><strong>${escapeHtml(m.name)}</strong> (NIK: ${m.nik || '-'})</span>
+                  <button type="button" class="btn btn-outline btn-sm" style="min-height:24px; padding:1px 7px; font-size:10.5px;" onclick="selectCitizen('${m.id}', true)">Pilih</button>
+                </div>
+              `).join('')}
+              <div style="margin-top:5px; font-size:11px; color:#1D4ED8; font-weight:700;">
+                Isi form di bawah untuk mendaftarkan anggota baru dalam KK yang sama dengan <strong>NIK berbeda</strong>:
+              </div>
+            </div>
+          `;
+        }
+
         container.innerHTML = `
           <div class="reg-box">
             <div style="font-weight:800; font-size:13px; color:#166534; margin-bottom:6px;">
-              🆕 Nomor Baru (${digits}) — Pilih Jenis Nomor:
+              ${isAddingToExistingKk ? `➕ Tambah Anggota Baru di KK (${digits})` : `🆕 Nomor Baru (${digits}) — Pilih Jenis Nomor:`}
             </div>
+            ${existingKkBannerHtml}
             <div class="reg-switch-row">
               <button type="button" class="reg-type-btn ${isNikMode ? 'active' : ''}" onclick="setRegMode('nik')">
                 🪪 Angka ini No. NIK<br><span style="font-size:10px; font-weight:500;">(Bisa beli Minyak tanpa KK)</span>
@@ -3633,6 +3746,26 @@ function jsonOut_(obj) {
       `;
     }
 
+    function startAddMemberToKk(kkDigits) {
+      const cleanKk = cleanDigits(kkDigits);
+      if (cleanKk.length !== 16) return;
+      selectedCitizenId = null;
+      regMode = 'kk';
+      clearDraftRegForm();
+      const input = document.getElementById('searchInput');
+      input.value = cleanKk;
+      document.getElementById('digitCounter').textContent = '16 / 16 digit';
+      document.getElementById('digitCounter').classList.add('ok');
+      document.getElementById('detectedIdTypeBadge').textContent = '➕ Tambah Anggota KK';
+      renderCitizenPanel();
+      renderCommodities();
+      updateSessionBars();
+      setTimeout(() => {
+        const nameEl = document.getElementById('regNameInput');
+        if (nameEl) nameEl.focus();
+      }, 60);
+    }
+
     function registerNewCitizen(primary16Digits) {
       const nameEl = document.getElementById('regNameInput');
       const secondEl = document.getElementById('regSecondIdInput');
@@ -3653,16 +3786,42 @@ function jsonOut_(obj) {
       const nik = (regMode === 'nik') ? primary16Digits : secondDigits;
       const kk = (regMode === 'kk') ? primary16Digits : secondDigits;
 
-      if (secondDigits.length === 16) {
-        const existingOther = findCitizenBy16Digit(secondDigits);
-        if (existingOther) {
-          if (nik && !existingOther.nik) existingOther.nik = nik;
-          if (kk && !existingOther.kk) existingOther.kk = kk;
-          saveCitizensLocal();
-          queueCloudSync('put', `citizens/${existingOther.id}`, existingOther);
-          selectCitizen(existingOther.id);
-          showToast(`Data digabungkan dengan profil ${existingOther.name}.`);
+      // 1. Check if the EXACT same NIK is already registered (NIK must be unique per individual)
+      if (nik && nik.length === 16) {
+        const existingSameNik = findCitizenByNikOnly(nik);
+        if (existingSameNik) {
+          if (kk && !existingSameNik.kk) {
+            existingSameNik.kk = kk;
+            saveCitizensLocal();
+            queueCloudSync('put', `citizens/${existingSameNik.id}`, existingSameNik);
+          }
+          clearDraftRegForm();
+          selectCitizen(existingSameNik.id);
+          showToast(`NIK ${nik} sudah terdaftar atas nama ${existingSameNik.name}.`);
           return;
+        }
+      }
+
+      // 2. If No. KK is already used by family members:
+      // - If the existing KK record had NO NIK yet and same person, or if registering a NEW person with a DIFFERENT NIK:
+      //   allow creating a separate individual citizen record sharing the exact same No. KK!
+      if (kk && kk.length === 16) {
+        const sameKkMembers = findCitizensByKk(kk);
+        if (sameKkMembers.length > 0) {
+          // If an existing KK-only placeholder has the exact same name and no NIK yet, fill its NIK instead of duplicating
+          const samePersonWithoutNik = sameKkMembers.find(m =>
+            (!m.nik || m.nik.length !== 16) &&
+            String(m.name || '').trim().toLowerCase() === name.toLowerCase()
+          );
+          if (samePersonWithoutNik && nik && nik.length === 16) {
+            samePersonWithoutNik.nik = nik;
+            saveCitizensLocal();
+            queueCloudSync('put', `citizens/${samePersonWithoutNik.id}`, samePersonWithoutNik);
+            clearDraftRegForm();
+            selectCitizen(samePersonWithoutNik.id);
+            showToast(`NIK berhasil ditambahkan ke profil ${samePersonWithoutNik.name}!`);
+            return;
+          }
         }
       }
 
@@ -3680,7 +3839,10 @@ function jsonOut_(obj) {
       queueCloudSync('put', `citizens/${newCitizen.id}`, newCitizen);
       clearDraftRegForm();
       selectCitizen(newCitizen.id);
-      showToast(`Warga "${name}" terdaftar! Silakan pilih komoditas.`);
+      const kkCount = kk ? findCitizensByKk(kk).length : 1;
+      showToast(kkCount > 1
+        ? `✅ Anggota ke-${kkCount} dalam KK ("${name}") berhasil didaftarkan dengan NIK tersendiri!`
+        : `✅ Warga "${name}" terdaftar! Silakan pilih komoditas.`);
     }
 
     function completeCitizenId(citizenId, fieldType) {
@@ -3694,29 +3856,11 @@ function jsonOut_(obj) {
         return;
       }
 
-      const duplicate = citizens.find(x => x.id !== c.id && (x.nik === val || x.kk === val));
-      if (duplicate) {
-        if (fieldType === 'kk') {
-          if (!duplicate.nik && c.nik) duplicate.nik = c.nik;
-          if (c.nik && duplicate.nik !== c.nik) {
-            duplicate.extraNiks = Array.from(new Set([...(duplicate.extraNiks || []), c.nik]));
-          }
-          transactions.forEach(t => {
-            if (t.citizenId === c.id && !t.kk) {
-              t.kk = val;
-              queueCloudSync('put', `transactions/${t.id}`, t);
-            }
-          });
-          citizens = citizens.filter(x => x.id !== c.id);
-          saveCitizensLocal();
-          saveTransactionsLocal();
-          queueCloudSync('put', `citizens/${duplicate.id}`, duplicate);
-          queueCloudSync('del', `citizens/${c.id}`);
-          selectCitizen(duplicate.id);
-          showToast(`Data digabungkan otomatis ke keluarga ${duplicate.name}!`);
-          return;
-        } else {
-          if (!duplicate.kk && c.kk) duplicate.kk = c.kk;
+      if (fieldType === 'nik') {
+        // NIK must be unique per individual
+        const duplicateNik = citizens.find(x => x.id !== c.id && (x.nik === val || (Array.isArray(x.extraNiks) && x.extraNiks.includes(val))));
+        if (duplicateNik) {
+          if (!duplicateNik.kk && c.kk) duplicateNik.kk = c.kk;
           transactions.forEach(t => {
             if (t.citizenId === c.id && !t.nik) {
               t.nik = val;
@@ -3726,27 +3870,25 @@ function jsonOut_(obj) {
           citizens = citizens.filter(x => x.id !== c.id);
           saveCitizensLocal();
           saveTransactionsLocal();
-          queueCloudSync('put', `citizens/${duplicate.id}`, duplicate);
+          queueCloudSync('put', `citizens/${duplicateNik.id}`, duplicateNik);
           queueCloudSync('del', `citizens/${c.id}`);
-          selectCitizen(duplicate.id);
-          showToast(`Data NIK digabungkan otomatis dengan ${duplicate.name}!`);
+          selectCitizen(duplicateNik.id);
+          showToast(`Data NIK digabungkan dengan profil ${duplicateNik.name}!`);
           return;
         }
-      }
-
-      if (fieldType === 'kk') {
-        c.kk = val;
-        transactions.forEach(t => {
-          if (t.citizenId === c.id && !t.kk) {
-            t.kk = val;
-            queueCloudSync('put', `transactions/${t.id}`, t);
-          }
-        });
-      } else {
         c.nik = val;
         transactions.forEach(t => {
           if (t.citizenId === c.id && !t.nik) {
             t.nik = val;
+            queueCloudSync('put', `transactions/${t.id}`, t);
+          }
+        });
+      } else {
+        // No. KK CAN be shared by multiple individuals with different NIKs!
+        c.kk = val;
+        transactions.forEach(t => {
+          if (t.citizenId === c.id && !t.kk) {
+            t.kk = val;
             queueCloudSync('put', `transactions/${t.id}`, t);
           }
         });
@@ -3758,7 +3900,10 @@ function jsonOut_(obj) {
       renderCitizenPanel();
       renderCommodities();
       updateSessionBars();
-      showToast(`No. ${fieldType.toUpperCase()} berhasil dilengkapi!`);
+      const kkFamilyCount = fieldType === 'kk' ? findCitizensByKk(val).length : 1;
+      showToast(kkFamilyCount > 1
+        ? `No. KK tersimpan! Terhubung dengan ${kkFamilyCount} anggota dalam 1 KK.`
+        : `No. ${fieldType.toUpperCase()} berhasil dilengkapi!`);
     }
 
     /* =====================================================================
@@ -4457,7 +4602,8 @@ function jsonOut_(obj) {
         return;
       }
 
-      let c = findCitizenBy16Digit(kk);
+      const kkMembers = findCitizensByKk(kk);
+      let c = kkMembers.find(m => String(m.name || '').trim().toLowerCase() === name.toLowerCase()) || kkMembers[0] || null;
       if (!c) {
         c = {
           id: uid(),
@@ -4809,7 +4955,7 @@ function jsonOut_(obj) {
             let matched = normCitizens.find(c =>
               (t.citizenId && c.id === t.citizenId) ||
               (nik.length === 16 && c.nik === nik) ||
-              (kk.length === 16 && c.kk === kk)
+              (nik.length !== 16 && kk.length === 16 && c.kk === kk && String(c.name || '').trim().toLowerCase() === name.toLowerCase())
             );
             if (!matched && (nik.length === 16 || kk.length === 16)) {
               matched = {
@@ -4845,11 +4991,17 @@ function jsonOut_(obj) {
           const cMap = new Map();
           citizens.forEach(c => cMap.set(c.id, c));
           normCitizens.forEach(c => {
-            const dup = Array.from(cMap.values()).find(ex =>
-              ex.id === c.id ||
-              (c.nik && c.nik.length === 16 && ex.nik === c.nik) ||
-              (c.kk && c.kk.length === 16 && ex.kk === c.kk)
-            );
+            const dup = Array.from(cMap.values()).find(ex => {
+              if (ex.id === c.id) return true;
+              if (c.nik && c.nik.length === 16 && ex.nik === c.nik) return true;
+              // Only merge by KK if at least one of them has NO NIK yet and name matches
+              if (c.kk && c.kk.length === 16 && ex.kk === c.kk) {
+                const bothHaveDiffNiks = (c.nik && c.nik.length === 16 && ex.nik && ex.nik.length === 16 && c.nik !== ex.nik);
+                if (bothHaveDiffNiks) return false;
+                return String(ex.name || '').trim().toLowerCase() === String(c.name || '').trim().toLowerCase();
+              }
+              return false;
+            });
             if (dup) {
               dup.name = pickBetterName(dup.name, c.name);
               if (!dup.nik && c.nik) dup.nik = c.nik;
