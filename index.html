@@ -1768,8 +1768,8 @@
       </div>
     </div>
     <div class="ribbon-actions">
-      <button type="button" class="btn-ribbon" id="sphpPolicyBtn" onclick="openPolicyModal()" title="Atur Batas Maksimal Kuota Beras SPHP per KK">
-        <span>🌾</span><span>SPHP: <strong id="ribbonSphpMax">5</strong></span>
+      <button type="button" class="btn-ribbon" id="sphpPolicyBtn" onclick="openPolicyModal()" title="Atur Batas & Periode Reset Kuota Beras SPHP per KK">
+        <span>🌾</span><span>SPHP: <strong id="ribbonSphpMax">5</strong><span id="ribbonSphpPeriod">/Mgg</span></span>
       </button>
       <button type="button" class="cloud-status-btn" id="cloudStatusBtn" onclick="openCloudModal()" title="Pengaturan Sinkronisasi Multi-Device">
         <span class="dot-status" id="cloudDot"></span>
@@ -2263,12 +2263,24 @@
         </div>
 
         <div style="background:#F0FDF4; border:1px solid #86EFAC; border-radius:8px; padding:10px; font-size:12.5px; color:#166534; margin-bottom:12px;">
-          Atur nama koperasi &amp; batas maksimal pembelian <strong>Beras SPHP (kemasan 5 kg)</strong> per Nomor KK dalam 1 minggu sesuai kebijakan masing-masing koperasi.
+          Atur nama koperasi, <strong>periode reset kuota</strong> (Mingguan atau Bulanan), dan batas maksimal pembelian <strong>Beras SPHP (kemasan 5 kg)</strong> per Nomor KK.
+        </div>
+
+        <div class="form-group">
+          <label class="form-label"><span>Periode Reset Kuota Beras SPHP</span></label>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <button type="button" id="btnPolicyPeriodWeek" class="btn btn-green" style="min-height:40px;" onclick="selectPolicySphpPeriod('week')">
+              📅 Per Minggu
+            </button>
+            <button type="button" id="btnPolicyPeriodMonth" class="btn btn-outline" style="min-height:40px;" onclick="selectPolicySphpPeriod('month')">
+              🗓️ Per Bulan
+            </button>
+          </div>
         </div>
 
         <div class="form-group">
           <label class="form-label">
-            <span>Batas Maksimal SPHP per KK / Minggu</span>
+            <span id="policySphpPeriodLabel">Batas Maksimal SPHP per KK / Minggu</span>
             <span id="policyKgPreview" style="color:var(--excel-green);">= 25 kg</span>
           </label>
           <div class="sphp-stepper" style="margin-bottom:8px;">
@@ -2282,6 +2294,7 @@
             <button type="button" class="btn btn-outline btn-sm" onclick="setPolicyPreset(3)">3 Pack (15 kg)</button>
             <button type="button" class="btn btn-outline btn-sm" onclick="setPolicyPreset(4)">4 Pack (20 kg)</button>
             <button type="button" class="btn btn-outline btn-sm" onclick="setPolicyPreset(5)">5 Pack (25 kg)</button>
+            <button type="button" class="btn btn-outline btn-sm" onclick="setPolicyPreset(10)">10 Pack (50 kg)</button>
           </div>
         </div>
 
@@ -2470,6 +2483,8 @@
     let sphpQty = 1;
     let gasQty = 1;
     let sphpMaxPerWeek = 5;
+    let sphpResetPeriod = 'week'; // 'week' | 'month'
+    let draftPolicyPeriod = 'week';
     let orgName = 'KDKMP Selagedang';
     let regMode = 'nik'; // 'nik' | 'kk'
     let dbFilter = 'all';
@@ -2545,6 +2560,9 @@
           const parsedPol = JSON.parse(rawPolicy);
           const val = parseInt(parsedPol && parsedPol.sphpMaxPerWeek, 10);
           if (val >= 1 && val <= 50) sphpMaxPerWeek = val;
+          if (parsedPol && (parsedPol.sphpResetPeriod === 'week' || parsedPol.sphpResetPeriod === 'month')) {
+            sphpResetPeriod = parsedPol.sphpResetPeriod;
+          }
           if (parsedPol && typeof parsedPol.orgName === 'string' && parsedPol.orgName.trim()) {
             orgName = parsedPol.orgName.trim();
           }
@@ -2775,7 +2793,7 @@
     /* =====================================================================
        MULTI-DEVICE REAL-TIME CLOUD SYNC (GOOGLE SHEETS APPS SCRIPT + FIREBASE)
     ===================================================================== */
-    const APPS_SCRIPT_TEMPLATE = `// KODE SINKRONISASI MULTI-DEVICE KDKMP SELAGEDANG (GOOGLE SHEETS - STRICT GAS v39.0)
+    const APPS_SCRIPT_TEMPLATE = `// KODE SINKRONISASI MULTI-DEVICE KDKMP SELAGEDANG (OPTIMIZED + LOCKSERVICE + VALIDASI KUOTA GAS LPG)
 function doGet(e) {
   var toko = (e && e.parameter && e.parameter.toko) ? e.parameter.toko : 'kdkmp-selagedang';
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -2783,6 +2801,7 @@ function doGet(e) {
   var rows = dbSheet.getDataRange().getValues();
   var citizens = {};
   var transactions = {};
+
   for (var i = 1; i < rows.length; i++) {
     var key = String(rows[i][0] || '');
     var raw = String(rows[i][1] || '');
@@ -2793,14 +2812,16 @@ function doGet(e) {
       if (key.indexOf('transactions/') === 0) transactions[obj.id] = obj;
     } catch (err) {}
   }
+
+  // Ambil koreksi nama manual jika admin mengedit langsung di sheet Data_Warga
   var sWarga = ss.getSheetByName('Data_Warga');
   if (sWarga && sWarga.getLastRow() > 1) {
     var wData = sWarga.getDataRange().getValues();
     var nameByNik = {}, nameByKk = {};
     for (var w = 1; w < wData.length; w++) {
       var wName = String(wData[w][0] || '').trim();
-      var wNik = String(wData[w][1] || '').replace(/\\D/g, '');
-      var wKk = String(wData[w][2] || '').replace(/\\D/g, '');
+      var wNik = String(wData[w][1] || '').replace(/\D/g, '');
+      var wKk = String(wData[w][2] || '').replace(/\D/g, '');
       if (wName && wName.toLowerCase() !== 'warga') {
         if (wNik.length === 16) nameByNik[wNik] = wName;
         if (wKk.length === 16) nameByKk[wKk] = wName;
@@ -2814,12 +2835,17 @@ function doGet(e) {
       }
     });
   }
+
   return jsonOut_({ ok: true, citizens: citizens, transactions: transactions });
 }
 
 function doPost(e) {
   var lock = LockService.getScriptLock();
-  lock.waitLock(15000);
+  // Tunggu maksimal 15 detik jika kasir lain sedang menulis data bersamaan
+  if (!lock.tryLock(15000)) {
+    return jsonOut_({ ok: false, error: 'Server sibuk, antrean penuh. Coba lagi.' });
+  }
+
   try {
     var payload = JSON.parse(e.postData.contents);
     var toko = payload.toko || 'kdkmp-selagedang';
@@ -2828,131 +2854,236 @@ function doPost(e) {
     var dbSheet = getOrCreateSheet_(ss, 'RAW_DB_' + toko, ['Key', 'JSON', 'UpdatedAt']);
     var data = dbSheet.getDataRange().getValues();
     var rowMap = {};
-    var existingTxs = {};
+    var existingTxList = [];
 
     for (var i = 1; i < data.length; i++) {
       var k = String(data[i][0] || '');
       rowMap[k] = i + 1;
       if (k.indexOf('transactions/') === 0 && data[i][1]) {
         try {
-          var txObj = JSON.parse(data[i][1]);
-          existingTxs[txObj.id] = txObj;
-        } catch (err) {}
+          existingTxList.push(JSON.parse(data[i][1]));
+        } catch (parseErr) {}
       }
     }
 
+    // Validasi ketat server-side sebelum menulis transaksi Gas LPG 3 kg baru
     for (var j = 0; j < ops.length; j++) {
-      var item = ops[j];
+      var opItem = ops[j];
+      if (opItem.op === 'put' && opItem.data && opItem.relPath && opItem.relPath.indexOf('transactions/') === 0) {
+        var isNewTx = !rowMap[opItem.relPath];
+        if (isNewTx && isGasLpgItem_(opItem.data)) {
+          var check = validateGasLpgServer_(opItem.data, existingTxList);
+          if (!check.ok) {
+            return jsonOut_({ ok: false, error: check.error });
+          }
+          // Tambahkan ke daftar sementara agar jika ada 2 ops dalam 1 batch tetap terhitung
+          existingTxList.push(opItem.data);
+        }
+      }
+    }
+
+    var nowIso = new Date().toISOString();
+    var rowsToAppend = [];
+
+    ops.forEach(function(item) {
       var key = item.relPath;
       if (item.op === 'del') {
         if (rowMap[key]) {
           dbSheet.deleteRow(rowMap[key]);
           rowMap = rebuildMap_(dbSheet);
         }
-        if (key.indexOf('transactions/') === 0) {
-          var delId = key.replace('transactions/', '');
-          delete existingTxs[delId];
-        }
       } else if (item.op === 'put' && item.data) {
-        if (key.indexOf('transactions/') === 0) {
-          var tx = item.data;
-          if (tx.item === 'gas' && tx.kk && String(tx.kk).length === 16) {
-            var checkErr = validateGasRuleServer_(tx, existingTxs);
-            if (checkErr) {
-              return jsonOut_({ ok: false, error: checkErr });
-            }
-          }
-          existingTxs[tx.id] = tx;
-        }
-        var rowVals = [key, JSON.stringify(item.data), new Date().toISOString()];
+        var rowVals = [key, JSON.stringify(item.data), nowIso];
         if (rowMap[key]) {
           dbSheet.getRange(rowMap[key], 1, 1, 3).setValues([rowVals]);
         } else {
-          dbSheet.appendRow(rowVals);
-          rowMap[key] = dbSheet.getLastRow();
+          rowsToAppend.push(rowVals);
+          rowMap[key] = dbSheet.getLastRow() + rowsToAppend.length;
         }
       }
+    });
+
+    // Batch append jauh lebih cepat daripada appendRow satu per satu
+    if (rowsToAppend.length > 0) {
+      var startRow = dbSheet.getLastRow() + 1;
+      dbSheet.getRange(startRow, 1, rowsToAppend.length, 3).setValues(rowsToAppend);
     }
 
     syncReadableSheets_(ss, dbSheet);
     return jsonOut_({ ok: true });
+  } catch (err) {
+    return jsonOut_({ ok: false, error: err.message });
   } finally {
     lock.releaseLock();
   }
 }
 
-function validateGasRuleServer_(tx, existingTxs) {
-  var targetMonth = String(tx.date || '').slice(0, 7);
-  var qty = Number(tx.qty || 0);
-  var isEmergency = !!tx.isEmergency;
-  if (!isEmergency && qty > 1) {
-    return 'Pembelian Gas LPG 3kg normal maksimal 1 tabung per transaksi.';
-  }
-  if (isEmergency && (qty < 1 || qty > 2)) {
-    return 'Mode Darurat Gas LPG 3kg hanya diizinkan 1 atau 2 tabung.';
-  }
-  if (isEmergency && !String(tx.emergencyReason || '').trim()) {
-    return 'Alasan darurat wajib diisi untuk transaksi Gas LPG 3kg darurat.';
-  }
-  var usedInMonth = 0;
-  var prevSameKk = [];
-  Object.keys(existingTxs).forEach(function(id) {
-    var t = existingTxs[id];
-    if (!t || t.id === tx.id || t.item !== 'gas' || t.kk !== tx.kk) return;
-    if (String(t.date || '').slice(0, 7) === targetMonth) {
-      usedInMonth += Number(t.qty || 0);
-    }
-    if (t.date && t.date <= tx.date) {
-      prevSameKk.push(t);
-    }
-  });
-  if (usedInMonth + qty > 4) {
-    return 'Kuota Gas LPG 3kg bulan ' + targetMonth + ' untuk KK ' + tx.kk + ' tidak mencukupi (Terpakai: ' + usedInMonth + '/4 tabung).';
-  }
-  if (!isEmergency && prevSameKk.length > 0) {
-    prevSameKk.sort(function(a, b) { return String(b.date).localeCompare(String(a.date)); });
-    var latest = prevSameKk[0];
-    var waitDays = (Number(latest.qty || 1) >= 2) ? 14 : 7;
-    var nextAllowed = addDaysServer_(latest.date, waitDays);
-    if (tx.date < nextAllowed) {
-      return 'KK ' + tx.kk + ' masih masa jeda Gas LPG 3kg (beli terakhir ' + latest.date + '). Boleh beli lagi mulai ' + nextAllowed + '.';
-    }
-  }
-  return null;
+/**
+ * Deteksi apakah item transaksi adalah Gas LPG 3 kg
+ */
+function isGasLpgItem_(tx) {
+  var label = String(tx.itemLabel || tx.item || tx.produk || '').toLowerCase();
+  return label.indexOf('gas') !== -1 || label.indexOf('lpg') !== -1;
 }
 
-function addDaysServer_(ymd, days) {
-  var p = String(ymd).split('-');
-  var d = new Date(Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2]) + days));
-  return d.toISOString().slice(0, 10);
+/**
+ * Validasi Kuota Gas LPG 3 kg (Max 4/bulan, Max 1/minggu dengan jeda 7 hari, atau Darurat Max 2 dengan alasan)
+ */
+function validateGasLpgServer_(newTx, allTransactions) {
+  var MAX_BULANAN = 4;
+  var JEDA_PER_TABUNG = 7;
+
+  var kk = String(newTx.kk || '').replace(/\D/g, '');
+  var nik = String(newTx.nik || '').replace(/\D/g, '');
+  var idTarget = kk || nik;
+  if (!idTarget) {
+    return { ok: false, error: 'No. KK atau NIK wajib diisi untuk pembelian Gas LPG 3 kg.' };
+  }
+
+  var qtyDiminta = Number(newTx.qty || 1);
+  var isDarurat = Boolean(newTx.isEmergency);
+  var alasanDarurat = String(newTx.emergencyReason || '').trim();
+
+  if (qtyDiminta <= 0) {
+    return { ok: false, error: 'Jumlah pembelian tidak valid.' };
+  }
+
+  if (!isDarurat && qtyDiminta > 1) {
+    return { ok: false, error: 'Pembelian normal Gas LPG maksimal 1 tabung. Gunakan Mode Darurat untuk 2 tabung.' };
+  }
+
+  if (isDarurat) {
+    if (qtyDiminta > 2) {
+      return { ok: false, error: 'Mode Darurat maksimal hanya mengizinkan 2 tabung per transaksi.' };
+    }
+    if (!alasanDarurat) {
+      return { ok: false, error: 'Alasan darurat wajib diisi untuk pembelian darurat.' };
+    }
+  }
+
+  var txDate = parseTxDate_(newTx.date);
+  var bulanTarget = txDate.getMonth();
+  var tahunTarget = txDate.getFullYear();
+
+  // Filter riwayat Gas milik KK (atau NIK jika KK kosong) yang sama
+  var riwayatGasKK = allTransactions.filter(function(t) {
+    if (!isGasLpgItem_(t)) return false;
+    var tKk = String(t.kk || '').replace(/\D/g, '');
+    var tNik = String(t.nik || '').replace(/\D/g, '');
+    return kk ? (tKk === kk) : (tNik === nik);
+  });
+
+  // 1. Cek total pemakaian bulan berjalan (Maksimal 4 tabung)
+  var terpakaiBulanIni = 0;
+  riwayatGasKK.forEach(function(t) {
+    var d = parseTxDate_(t.date);
+    if (d.getMonth() === bulanTarget && d.getFullYear() === tahunTarget) {
+      terpakaiBulanIni += Number(t.qty || 0);
+    }
+  });
+
+  var sisaKuota = MAX_BULANAN - terpakaiBulanIni;
+  if (sisaKuota < qtyDiminta) {
+    return {
+      ok: false,
+      error: 'Kuota bulanan Gas LPG tidak mencukupi (Terpakai: ' + terpakaiBulanIni + '/' + MAX_BULANAN + ', Sisa: ' + Math.max(0, sisaKuota) + ' tabung).'
+    };
+  }
+
+  // 2. Cek masa jeda 7 hari dari transaksi Gas terakhir (jika bukan mode darurat)
+  if (riwayatGasKK.length > 0 && !isDarurat) {
+    riwayatGasKK.sort(function(a, b) {
+      return parseTxDate_(b.date).getTime() - parseTxDate_(a.date).getTime();
+    });
+
+    var lastTx = riwayatGasKK[0];
+    var lastDate = parseTxDate_(lastTx.date);
+    var wajibJedaHari = Number(lastTx.qty || 1) * JEDA_PER_TABUNG;
+    var selisihHari = Math.floor((txDate.getTime() - lastDate.getTime()) / (1000 * 60 * 60 * 24));
+
+    if (selisihHari >= 0 && selisihHari < wajibJedaHari) {
+      var tglBoleh = new Date(lastDate.getTime());
+      tglBoleh.setDate(tglBoleh.getDate() + wajibJedaHari);
+      var tglStr = Utilities.formatDate(tglBoleh, 'Asia/Jakarta', 'dd/MM/yyyy');
+      return {
+        ok: false,
+        error: 'Masa jeda belum habis. Terakhir beli ' + lastTx.qty + ' tabung (' + selisihHari + ' hari lalu). Bisa beli lagi mulai ' + tglStr + '.'
+      };
+    }
+  }
+
+  return { ok: true };
+}
+
+/**
+ * Helper parsing tanggal format YYYY-MM-DD atau DD/MM/YYYY ke Date (00:00:00)
+ */
+function parseTxDate_(dateStr) {
+  if (!dateStr) {
+    var now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  }
+  var s = String(dateStr).trim();
+  if (s.indexOf('-') !== -1) {
+    var p = s.split('T')[0].split('-');
+    if (p.length === 3) {
+      return new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]));
+    }
+  }
+  if (s.indexOf('/') !== -1) {
+    var p2 = s.split('/');
+    if (p2.length === 3) {
+      return new Date(Number(p2[2]), Number(p2[1]) - 1, Number(p2[0]));
+    }
+  }
+  var parsed = new Date(s);
+  return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
 }
 
 function syncReadableSheets_(ss, dbSheet) {
   var rows = dbSheet.getDataRange().getValues();
   var wRows = [['Nama Warga', 'No. NIK (16 Digit)', 'No. KK (16 Digit)', 'Status Data']];
   var tRows = [['Tanggal', 'Jam', 'Nama Warga', 'No. NIK', 'No. KK', 'Komoditas', 'Jumlah', 'Status / Keterangan']];
+
   for (var i = 1; i < rows.length; i++) {
     var key = String(rows[i][0] || '');
+    if (!key || !rows[i][1]) continue;
     try {
       var obj = JSON.parse(rows[i][1]);
       if (key.indexOf('citizens/') === 0) {
         var st = (obj.nik && obj.kk) ? 'Lengkap' : (!obj.kk ? 'Kurang No. KK' : 'Kurang NIK');
         wRows.push([obj.name || '', "'" + (obj.nik || ''), "'" + (obj.kk || ''), st]);
       } else if (key.indexOf('transactions/') === 0) {
-        var ket = obj.isEmergency
-          ? ('DARURAT: ' + (obj.emergencyReason || 'Tanpa alasan'))
-          : 'Normal';
-        tRows.push([obj.date || '', obj.time || '', obj.name || '', "'" + (obj.nik || ''), "'" + (obj.kk || ''), obj.itemLabel || '', obj.qty || 0, ket]);
+        var keterangan = 'Normal';
+        if (obj.isEmergency) {
+          keterangan = 'DARURAT (' + (obj.qty || 2) + ' Tabung)' + (obj.emergencyReason ? ' - ' + obj.emergencyReason : '');
+        }
+        tRows.push([
+          obj.date || '',
+          obj.time || '',
+          obj.name || '',
+          "'" + (obj.nik || ''),
+          "'" + (obj.kk || ''),
+          obj.itemLabel || '',
+          obj.qty || 0,
+          keterangan
+        ]);
       }
     } catch (e) {}
   }
-  var sWarga = getOrCreateSheet_(ss, 'Data_Warga', wRows[0]);
-  sWarga.clearContents();
-  sWarga.getRange(1, 1, wRows.length, 4).setValues(wRows);
 
-  var sTx = getOrCreateSheet_(ss, 'Riwayat_Transaksi', tRows[0]);
-  sTx.clearContents();
-  sTx.getRange(1, 1, tRows.length, 8).setValues(tRows);
+  writeSheetFast_(ss, 'Data_Warga', wRows);
+  writeSheetFast_(ss, 'Riwayat_Transaksi', tRows);
+}
+
+function writeSheetFast_(ss, sheetName, values) {
+  var sh = getOrCreateSheet_(ss, sheetName, values[0]);
+  var lastRow = sh.getLastRow();
+  sh.getRange(1, 1, values.length, values[0].length).setValues(values);
+  // Hapus hanya sisa baris lama di bawah data baru (lebih cepat dari clearContents total)
+  if (lastRow > values.length) {
+    sh.getRange(values.length + 1, 1, lastRow - values.length, values[0].length).clearContent();
+  }
 }
 
 function getOrCreateSheet_(ss, name, headers) {
@@ -3503,7 +3634,9 @@ function jsonOut_(obj) {
         }
 
         riceUsed = transactions
-          .filter(t => t.id !== excludeTxId && t.item === 'beras' && getWeekKey(t.date) === targetWeek && t.kk === citizen.kk)
+          .filter(t => t.id !== excludeTxId && t.item === 'beras' && (
+            sphpResetPeriod === 'month' ? getMonthKey(t.date) === targetMonth : getWeekKey(t.date) === targetWeek
+          ) && t.kk === citizen.kk)
           .reduce((sum, t) => sum + Number(t.qty || 0), 0);
       }
 
@@ -3973,7 +4106,7 @@ function jsonOut_(obj) {
           const kkTxs = transactions.filter(t => t.kk === selected.kk && (
             (t.item === 'minyak' && t.date === selectedDateStr) ||
             (t.item === 'gas' && getMonthKey(t.date) === targetMonth) ||
-            (t.item === 'beras' && getWeekKey(t.date) === targetWeek)
+            (t.item === 'beras' && (sphpResetPeriod === 'month' ? getMonthKey(t.date) === targetMonth : getWeekKey(t.date) === targetWeek))
           ));
           if (kkTxs.length > 0) {
             const txLines = kkTxs.slice(0, 5).map(t => {
@@ -4382,7 +4515,7 @@ function jsonOut_(obj) {
         container.innerHTML = `
           ${buildCommodityCardSkeleton('🛢️', 'Minyak Goreng (Minyakita)', '1 Liter / Hari per KK', '1 Liter')}
           ${buildCommodityCardSkeleton('🔥', 'Gas LPG 3kg', '4 Tabung / Bulan per KK', '4 Tabung')}
-          ${buildCommodityCardSkeleton('🌾', 'Beras SPHP', `${sphpMaxPerWeek} Pack / Minggu per KK`, `${sphpMaxPerWeek} Pack`)}
+          ${buildCommodityCardSkeleton('🌾', 'Beras SPHP', `${sphpMaxPerWeek} Pack / ${sphpResetPeriod === 'month' ? 'Bulan' : 'Minggu'} per KK`, `${sphpMaxPerWeek} Pack`)}
         `;
         return;
       }
@@ -4570,7 +4703,7 @@ function jsonOut_(obj) {
           <div>
             <div class="item-top">
               <span class="item-icon">🌾</span>
-              <button type="button" class="item-rule-badge" style="border:1px solid #CBD5E1; cursor:pointer;" onclick="openPolicyModal()" title="Klik untuk ubah batas kuota SPHP">${q.riceMax} Pack / Minggu / KK ⚙️</button>
+              <button type="button" class="item-rule-badge" style="border:1px solid #CBD5E1; cursor:pointer;" onclick="openPolicyModal()" title="Klik untuk ubah batas & periode kuota SPHP">${q.riceMax} Pack / ${sphpResetPeriod === 'month' ? 'Bulan' : 'Minggu'} / KK ⚙️</button>
             </div>
             ${ricePartialBadgeHtml}
             <h4 class="item-name">Beras SPHP</h4>
@@ -4742,7 +4875,8 @@ function jsonOut_(obj) {
         }
       } else if (itemKey === 'beras') {
         if (q.riceRem < qty) {
-          return showToast(`Sisa kuota Beras SPHP minggu ini untuk KK ini hanya ${q.riceRem} pack.`, 'error');
+          const periodTxt = sphpResetPeriod === 'month' ? 'bulan ini' : 'minggu ini';
+          return showToast(`Sisa kuota Beras SPHP ${periodTxt} untuk KK ini hanya ${q.riceRem} pack.`, 'error');
         }
       }
 
@@ -5178,7 +5312,8 @@ function jsonOut_(obj) {
 
       const q = getQuotaStatusForCitizen(c, dateVal);
       if (q.riceRem < qty) {
-        showToast(`Sisa kuota SPHP minggu tersebut untuk KK ini hanya ${q.riceRem} pack.`, 'error');
+        const periodTxt = sphpResetPeriod === 'month' ? 'bulan tersebut' : 'minggu tersebut';
+        showToast(`Sisa kuota SPHP ${periodTxt} untuk KK ini hanya ${q.riceRem} pack.`, 'error');
         return;
       }
 
@@ -6338,6 +6473,9 @@ function jsonOut_(obj) {
 
     function updatePolicyUI() {
       const safeSlug = String(orgName || 'KDKMP').trim().replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '') || 'KDKMP';
+      const periodWord = sphpResetPeriod === 'month' ? 'Bulan' : 'Minggu';
+      const periodShort = sphpResetPeriod === 'month' ? '/Bln' : '/Mgg';
+
       const titleEl = document.getElementById('brandFileTitle');
       if (titleEl) titleEl.textContent = `Kasir_Kuota_${safeSlug}.xlsx`;
       const subEl = document.getElementById('brandOrgSub');
@@ -6348,9 +6486,11 @@ function jsonOut_(obj) {
 
       const rib = document.getElementById('ribbonSphpMax');
       if (rib) rib.textContent = sphpMaxPerWeek;
+      const ribPer = document.getElementById('ribbonSphpPeriod');
+      if (ribPer) ribPer.textContent = periodShort;
       const fx = document.getElementById('formulaStatus');
       if (fx) {
-        fx.textContent = `=KUOTA_${safeSlug.toUpperCase()}(Minyak:"1L/Hari/KK"; Gas_3kg:"4Tbg/Bulan/KK"; Beras_SPHP:"${sphpMaxPerWeek}Pack/Minggu/KK")`;
+        fx.textContent = `=KUOTA_${safeSlug.toUpperCase()}(Minyak:"1L/Hari/KK"; Gas_3kg:"4Tbg/Bulan/KK"; Beras_SPHP:"${sphpMaxPerWeek}Pack/${periodWord}/KK")`;
       }
       syncBatchSphpDropdown();
       const kkInput = document.getElementById('batchSphpKk');
@@ -6360,12 +6500,27 @@ function jsonOut_(obj) {
       }
     }
 
+    function selectPolicySphpPeriod(period) {
+      draftPolicyPeriod = (period === 'month') ? 'month' : 'week';
+      const btnW = document.getElementById('btnPolicyPeriodWeek');
+      const btnM = document.getElementById('btnPolicyPeriodMonth');
+      if (btnW && btnM) {
+        btnW.className = draftPolicyPeriod === 'week' ? 'btn btn-green' : 'btn btn-outline';
+        btnM.className = draftPolicyPeriod === 'month' ? 'btn btn-green' : 'btn btn-outline';
+      }
+      const lbl = document.getElementById('policySphpPeriodLabel');
+      if (lbl) {
+        lbl.textContent = `Batas Maksimal SPHP per KK / ${draftPolicyPeriod === 'month' ? 'Bulan' : 'Minggu'}`;
+      }
+      previewPolicyKg();
+    }
+
     function openPolicyModal() {
       const orgInp = document.getElementById('policyOrgNameInput');
       if (orgInp) orgInp.value = orgName;
       const inp = document.getElementById('policySphpMaxInput');
       if (inp) inp.value = sphpMaxPerWeek;
-      previewPolicyKg();
+      selectPolicySphpPeriod(sphpResetPeriod);
       document.getElementById('policyModal').classList.add('open');
     }
 
@@ -6377,7 +6532,8 @@ function jsonOut_(obj) {
       const inp = document.getElementById('policySphpMaxInput');
       const val = Math.max(1, Math.min(50, parseInt(inp.value, 10) || 1));
       const lbl = document.getElementById('policyKgPreview');
-      if (lbl) lbl.textContent = `= ${val * 5} kg / KK / Minggu`;
+      const pTxt = draftPolicyPeriod === 'month' ? 'Bulan' : 'Minggu';
+      if (lbl) lbl.textContent = `= ${val * 5} kg / KK / ${pTxt}`;
     }
 
     function changePolicySphpInput(delta) {
@@ -6404,12 +6560,14 @@ function jsonOut_(obj) {
       }
       orgName = nextOrg;
       sphpMaxPerWeek = val;
+      sphpResetPeriod = draftPolicyPeriod === 'month' ? 'month' : 'week';
       if (sphpQty > sphpMaxPerWeek) sphpQty = sphpMaxPerWeek;
-      localStorage.setItem(STORAGE_POLICY_CFG, JSON.stringify({ sphpMaxPerWeek, orgName }));
+      localStorage.setItem(STORAGE_POLICY_CFG, JSON.stringify({ sphpMaxPerWeek, sphpResetPeriod, orgName }));
       notifyLocalTabs();
       closePolicyModal();
       refreshAllUI();
-      showToast(`✅ Disimpan (${orgName}): Kuota SPHP maks ${sphpMaxPerWeek} Pack (${sphpMaxPerWeek * 5} kg) / KK / Minggu.`);
+      const periodWord = sphpResetPeriod === 'month' ? 'Bulan' : 'Minggu';
+      showToast(`✅ Disimpan (${orgName}): Kuota SPHP maks ${sphpMaxPerWeek} Pack (${sphpMaxPerWeek * 5} kg) / KK / ${periodWord}.`);
     }
 
     function refreshAllUI() {
