@@ -1757,9 +1757,11 @@
                 id="searchInput"
                 class="search-input"
                 inputmode="search"
+                enterkeyhint="search"
                 autocomplete="off"
                 placeholder="Ketik 16 digit NIK/KK atau Nama..."
                 oninput="handleSearchInput()"
+                onkeydown="handleSearchKeyDown(event)"
               />
               <button type="button" class="search-clear-btn" onclick="finishCitizenSession()">Hapus</button>
             </div>
@@ -2976,7 +2978,9 @@ function jsonOut_(obj) {
       }
 
       autoHealWargaNames(false);
-      refreshAllUI();
+      if (!isUserActivelyTyping()) {
+        refreshAllUI();
+      }
     }
 
     function startCloudRealtimeListener() {
@@ -3000,7 +3004,9 @@ function jsonOut_(obj) {
       cloudPollTimer = setInterval(() => {
         if (navigator.onLine && cloudConfig.dbUrl) {
           flushPendingCloudOps();
-          pullFullCloudSnapshot(true);
+          if (!isUserActivelyTyping()) {
+            pullFullCloudSnapshot(true);
+          }
         }
       }, 8000);
     }
@@ -3265,12 +3271,96 @@ function jsonOut_(obj) {
       return byKk.length > 0 ? byKk[0] : null;
     }
 
+    let nameSearchDebounceTimer = null;
+    let lastNameMatches = [];
+    let lastCitizenPanelModeKey = '';
+
+    function isUserActivelyTyping() {
+      const el = document.activeElement;
+      if (!el) return false;
+      const tag = (el.tagName || '').toUpperCase();
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') {
+        const type = (el.type || '').toLowerCase();
+        if (!['button', 'submit', 'reset', 'checkbox', 'radio', 'file'].includes(type)) {
+          return true;
+        }
+      }
+      // Also pause if registration form has unsaved text
+      if (draftRegState && (draftRegState.name || draftRegState.secondId)) {
+        return true;
+      }
+      return false;
+    }
+
+    function handleSearchKeyDown(e) {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (nameSearchDebounceTimer) {
+          clearTimeout(nameSearchDebounceTimer);
+          nameSearchDebounceTimer = null;
+          executeNameSearchNow();
+        }
+        if (lastNameMatches.length > 0) {
+          selectCitizen(lastNameMatches[0].id);
+          const inp = document.getElementById('searchInput');
+          if (inp) inp.blur();
+        }
+      }
+    }
+
+    function computeNameMatches(trimmed) {
+      const tokens = trimmed.toLowerCase().split(/\s+/).filter(Boolean);
+      const qLow = trimmed.toLowerCase();
+      return citizens
+        .filter(c => {
+          const cname = String(c.name || '').toLowerCase();
+          return tokens.every(tok => cname.includes(tok));
+        })
+        .sort((a, b) => {
+          const aStarts = String(a.name || '').toLowerCase().startsWith(qLow) ? 0 : 1;
+          const bStarts = String(b.name || '').toLowerCase().startsWith(qLow) ? 0 : 1;
+          if (aStarts !== bStarts) return aStarts - bStarts;
+          return String(a.name || '').localeCompare(String(b.name || ''));
+        })
+        .slice(0, 8);
+    }
+
+    function executeNameSearchNow() {
+      const input = document.getElementById('searchInput');
+      if (!input) return;
+      const trimmed = input.value.trim();
+      const digits = cleanDigits(trimmed);
+      const isPureDigits = /^[0-9\s-]+$/.test(trimmed) && digits.length > 0;
+      if (isPureDigits || trimmed.length === 0) return;
+
+      const prevSelectedId = selectedCitizenId;
+      const matches = computeNameMatches(trimmed);
+      lastNameMatches = matches;
+
+      if (!matches.some(m => m.id === selectedCitizenId)) {
+        selectedCitizenId = null;
+      }
+      renderNameSuggestions(matches, trimmed);
+
+      if (prevSelectedId !== selectedCitizenId) {
+        renderCitizenPanel();
+        renderCommodities();
+      }
+      updateSessionBars();
+    }
+
     function handleSearchInput() {
       const input = document.getElementById('searchInput');
       const raw = input.value;
       const trimmed = raw.trim();
       const digits = cleanDigits(trimmed);
       const isPureDigits = /^[0-9\s-]+$/.test(trimmed) && digits.length > 0;
+      const prevSelectedId = selectedCitizenId;
+
+      if (nameSearchDebounceTimer) {
+        clearTimeout(nameSearchDebounceTimer);
+        nameSearchDebounceTimer = null;
+      }
 
       // Update digit counter badge
       const counter = document.getElementById('digitCounter');
@@ -3279,8 +3369,9 @@ function jsonOut_(obj) {
 
       // CASE A: User is typing numbers (NIK / No. KK)
       if (isPureDigits) {
-        // NEVER pop up partial suggestion list while typing 1-15 digits (keeps numpad steady & avoids clutter!)
-        document.getElementById('searchSuggestions').innerHTML = '';
+        lastNameMatches = [];
+        const suggBox = document.getElementById('searchSuggestions');
+        if (suggBox.innerHTML !== '') suggBox.innerHTML = '';
 
         if (digits.length === 16) {
           const byNik = findCitizenByNikOnly(digits);
@@ -3293,7 +3384,6 @@ function jsonOut_(obj) {
             lastRecordedItemKey = null;
             document.getElementById('detectedIdTypeBadge').textContent = '✓ Ditemukan (No. NIK)';
           } else if (byKkList.length > 0) {
-            // Keep selectedCitizenId if already picked from this KK, otherwise auto-select first member
             if (!byKkList.some(m => m.id === selectedCitizenId)) {
               selectedCitizenId = byKkList[0].id;
             }
@@ -3307,47 +3397,54 @@ function jsonOut_(obj) {
             lastRecordedItemKey = null;
             document.getElementById('detectedIdTypeBadge').textContent = '🆕 Nomor Baru (Belum Terdaftar)';
           }
+          lastCitizenPanelModeKey = '16:' + digits + ':' + (selectedCitizenId || 'new');
+          renderCitizenPanel();
+          renderCommodities();
         } else {
           selectedCitizenId = null;
           lastRecordedItemKey = null;
           document.getElementById('detectedIdTypeBadge').textContent = `Kurang ${16 - digits.length} digit`;
+          // Smart Render: skip expensive DOM rebuild when still on idle 1-15 digits
+          if (lastCitizenPanelModeKey !== 'idle') {
+            lastCitizenPanelModeKey = 'idle';
+            renderCitizenPanel();
+          }
+          if (prevSelectedId !== null) {
+            renderCommodities();
+          }
         }
+        updateSessionBars();
+        return;
       }
-      // CASE B: User is typing a Name (contains letters)
-      else if (trimmed.length >= 1) {
-        document.getElementById('detectedIdTypeBadge').textContent = 'Mode Cari Nama';
-        const tokens = trimmed.toLowerCase().split(/\s+/).filter(Boolean);
 
-        // Accurate multi-word match against citizen name ONLY (no unrelated prefix dumps)
-        const matches = citizens
-          .filter(c => {
-            const cname = String(c.name || '').toLowerCase();
-            return tokens.every(tok => cname.includes(tok));
-          })
-          .sort((a, b) => {
-            const qLow = trimmed.toLowerCase();
-            const aStarts = String(a.name || '').toLowerCase().startsWith(qLow) ? 0 : 1;
-            const bStarts = String(b.name || '').toLowerCase().startsWith(qLow) ? 0 : 1;
-            if (aStarts !== bStarts) return aStarts - bStarts;
-            return String(a.name || '').localeCompare(String(b.name || ''));
-          })
-          .slice(0, 8);
-
-        if (!matches.some(m => m.id === selectedCitizenId)) {
-          selectedCitizenId = null;
+      // CASE B: User is typing a Name (contains letters) — Debounced 120ms for lag-free mobile typing
+      if (trimmed.length >= 1) {
+        document.getElementById('detectedIdTypeBadge').textContent = 'Mode Cari Nama (Enter = Pilih Teratas)';
+        if (lastCitizenPanelModeKey !== 'idle' && !selectedCitizenId) {
+          lastCitizenPanelModeKey = 'idle';
+          renderCitizenPanel();
         }
-        renderNameSuggestions(matches, trimmed);
+        updateSessionBars();
+        nameSearchDebounceTimer = setTimeout(() => {
+          nameSearchDebounceTimer = null;
+          executeNameSearchNow();
+        }, 120);
+        return;
       }
+
       // CASE C: Empty input
-      else {
-        selectedCitizenId = null;
-        lastRecordedItemKey = null;
-        document.getElementById('searchSuggestions').innerHTML = '';
-        document.getElementById('detectedIdTypeBadge').textContent = '';
+      lastNameMatches = [];
+      selectedCitizenId = null;
+      lastRecordedItemKey = null;
+      document.getElementById('searchSuggestions').innerHTML = '';
+      document.getElementById('detectedIdTypeBadge').textContent = '';
+      if (lastCitizenPanelModeKey !== 'idle') {
+        lastCitizenPanelModeKey = 'idle';
+        renderCitizenPanel();
       }
-
-      renderCitizenPanel();
-      renderCommodities();
+      if (prevSelectedId !== null) {
+        renderCommodities();
+      }
       updateSessionBars();
     }
 
@@ -3364,17 +3461,19 @@ function jsonOut_(obj) {
 
       box.innerHTML = `
         <div style="font-size:11px; font-weight:700; color:#475569; margin-bottom:2px;">
-          Hasil Pencarian Nama (${matches.length} cocok):
+          Hasil Pencarian Nama (${matches.length} cocok • Tekan Enter untuk pilih #1):
         </div>
-        ${matches.map(c => `
-          <div class="search-hit-item" onclick="selectCitizen('${c.id}')">
+        ${matches.map((c, idx) => `
+          <div class="search-hit-item" onclick="selectCitizen('${c.id}')" style="${idx === 0 ? 'border-color:#107C41;' : ''}">
             <div>
-              <div style="font-weight:800; font-size:13.5px; color:#0F172A;">${escapeHtml(c.name)}</div>
+              <div style="font-weight:800; font-size:13.5px; color:#0F172A;">
+                ${idx === 0 ? '<span style="color:#107C41;">#1</span> ' : ''}${escapeHtml(c.name)}
+              </div>
               <div style="font-family:monospace; font-size:11px; color:#475569;">
                 NIK: ${c.nik || 'Belum ada'} • KK: ${c.kk || 'Belum ada'}
               </div>
             </div>
-            <span class="tag tag-green">Buka Profil →</span>
+            <span class="tag tag-green">${idx === 0 ? 'Buka (Enter) →' : 'Buka Profil →'}</span>
           </div>
         `).join('')}
       `;
@@ -3395,6 +3494,7 @@ function jsonOut_(obj) {
       document.getElementById('digitCounter').classList.toggle('ok', dLen === 16);
       document.getElementById('searchSuggestions').innerHTML = '';
       document.getElementById('detectedIdTypeBadge').textContent = '✓ Warga Aktif';
+      lastCitizenPanelModeKey = 'selected:' + c.id;
       renderCitizenPanel();
       renderCommodities();
       updateSessionBars();
@@ -5905,8 +6005,17 @@ function jsonOut_(obj) {
       };
       ensureCredit();
       if ('MutationObserver' in window) {
-        const obs = new MutationObserver(() => ensureCredit());
-        obs.observe(document.body, { childList: true, subtree: true, attributes: true, characterData: true });
+        const obs = new MutationObserver((mutations) => {
+          for (const m of mutations) {
+            if (m.target && (m.target.id === 'kdkmpCreditFooter' || m.target.tagName === 'MAIN' || m.target === document.body)) {
+              ensureCredit();
+              break;
+            }
+          }
+        });
+        obs.observe(document.body, { childList: true, subtree: false });
+        const mainNode = document.querySelector('main.main-wrap');
+        if (mainNode) obs.observe(mainNode, { childList: true, subtree: false });
       }
       setInterval(ensureCredit, 3000);
     }
