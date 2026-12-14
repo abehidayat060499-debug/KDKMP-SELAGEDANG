@@ -1653,6 +1653,107 @@
         width: 100%;
       }
     }
+  
+    /* ==================== GAS LPG 3KG STRICT COOLDOWN & EMERGENCY MODE ==================== */
+    .item-card.cooldown-locked {
+      border-color: #F59E0B;
+      background: linear-gradient(180deg, #FFFBEB 0%, #FFFFFF 100%);
+    }
+    .cooldown-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #FEF3C7;
+      color: #92400E;
+      border: 1px solid #FDE68A;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .btn-emergency-trigger {
+      width: 100%;
+      margin-top: 7px;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      border: 1.5px dashed #DC2626;
+      background: #FEF2F2;
+      color: #B91C1C;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: all 0.15s ease;
+    }
+    .btn-emergency-trigger:hover {
+      background: #FEE2E2;
+      border-style: solid;
+    }
+    .emergency-chip-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .emergency-chip {
+      padding: 8px 9px;
+      border-radius: 8px;
+      border: 1.5px solid var(--excel-border);
+      background: #F8FAFC;
+      color: #1E293B;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+    .emergency-chip.active {
+      border-color: #DC2626;
+      background: #FEF2F2;
+      color: #991B1B;
+    }
+    .emergency-qty-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .emergency-qty-opt {
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 1.5px solid var(--excel-border);
+      background: #FFFFFF;
+      font-weight: 800;
+      font-size: 12.5px;
+      color: #334155;
+      cursor: pointer;
+      text-align: center;
+    }
+    .emergency-qty-opt.active {
+      border-color: #DC2626;
+      background: #FEF2F2;
+      color: #B91C1C;
+    }
+    .emergency-qty-opt:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      background: #F1F5F9;
+    }
+    .tag-emergency {
+      display: inline-block;
+      background: #FEF2F2;
+      color: #B91C1C;
+      border: 1px solid #FECACA;
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
   </style>
 </head>
 <body>
@@ -1986,6 +2087,55 @@
       <span>Cloud Sync</span>
     </button>
   </nav>
+
+  <!-- ==================== MODAL 0: GAS LPG 3KG EMERGENCY OVERRIDE ==================== -->
+  <div class="modal-backdrop" id="emergencyGasModal">
+    <div class="modal-card" style="max-width:440px; border-top:4px solid #DC2626;">
+      <div class="modal-header" style="background:#FEF2F2; border-bottom-color:#FECACA;">
+        <div style="font-weight:900; font-size:14px; color:#991B1B;">🚨 Mode Darurat Gas LPG 3kg</div>
+        <button type="button" class="modal-close" onclick="closeEmergencyGasModal()">✕</button>
+      </div>
+      <div class="card-body">
+        <div style="background:#FFFBEB; border:1px solid #FDE68A; border-radius:8px; padding:9px 11px; margin-bottom:10px; font-size:12px; color:#92400E; line-height:1.45;">
+          <strong>Perhatian Kasir:</strong> Fitur ini khusus kondisi mendesak (beli <strong>2 tabung sekaligus</strong> atau <strong>terobos masa jeda 7 hari</strong>). Kuota bulanan tetap terkunci maksimal <strong>4 tabung/bulan/KK</strong>.
+        </div>
+
+        <div style="background:#F8FAFC; border:1px solid var(--excel-border); border-radius:8px; padding:9px 11px; margin-bottom:10px;">
+          <div style="font-weight:800; font-size:13.5px;" id="emgCitizenName">-</div>
+          <div style="font-size:11.5px; color:#475569; margin-top:2px;" id="emgCitizenMeta">-</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label"><span>1. Pilih Jumlah Tabung Darurat</span></label>
+          <div class="emergency-qty-toggle">
+            <button type="button" class="emergency-qty-opt" id="emgQtyOpt1" onclick="selectEmergencyGasQty(1)">1 Tabung (Terobos Jeda)</button>
+            <button type="button" class="emergency-qty-opt" id="emgQtyOpt2" onclick="selectEmergencyGasQty(2)">2 Tabung Sekaligus</button>
+          </div>
+          <div style="font-size:11px; color:#64748B;" id="emgCooldownForecast">-</div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label"><span>2. Alasan Darurat (Wajib Diisi untuk Audit) *</span></label>
+          <div class="emergency-chip-grid" id="emgReasonChips">
+            <button type="button" class="emergency-chip" onclick="pickEmergencyChip(this, 'Hajatan / Syukuran Warga')">🎉 Hajatan / Syukuran</button>
+            <button type="button" class="emergency-chip" onclick="pickEmergencyChip(this, 'Kedukaan / Takziah')">🕯️ Kedukaan / Takziah</button>
+            <button type="button" class="emergency-chip" onclick="pickEmergencyChip(this, 'Rumah Jauh / Pelosok')">🏔️ Rumah Jauh / Pelosok</button>
+            <button type="button" class="emergency-chip" onclick="pickEmergencyChip(this, 'Kebutuhan Usaha Mikro')">🍳 Usaha Mikro Darurat</button>
+          </div>
+          <input type="text" id="emgReasonInput" class="form-input" placeholder="Atau ketik alasan darurat lainnya di sini..." />
+        </div>
+
+        <div style="display:flex; gap:8px; margin-top:12px;">
+          <button type="button" class="btn" style="flex:1; min-height:44px; background:#DC2626; color:#FFFFFF; font-weight:800;" onclick="confirmEmergencyGasTransaction()">
+            🚨 Catat Transaksi Darurat
+          </button>
+          <button type="button" class="btn btn-outline" style="min-height:44px;" onclick="closeEmergencyGasModal()">
+            Batal
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- ==================== MODAL 1: EDIT TRANSACTION QUANTITY & DATE ==================== -->
   <div class="modal-backdrop" id="editTxModal">
@@ -2625,7 +2775,7 @@
     /* =====================================================================
        MULTI-DEVICE REAL-TIME CLOUD SYNC (GOOGLE SHEETS APPS SCRIPT + FIREBASE)
     ===================================================================== */
-    const APPS_SCRIPT_TEMPLATE = `// KODE SINKRONISASI MULTI-DEVICE KDKMP SELAGEDANG (GOOGLE SHEETS)
+    const APPS_SCRIPT_TEMPLATE = `// KODE SINKRONISASI MULTI-DEVICE KDKMP SELAGEDANG (GOOGLE SHEETS - STRICT GAS v39.0)
 function doGet(e) {
   var toko = (e && e.parameter && e.parameter.toko) ? e.parameter.toko : 'kdkmp-selagedang';
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -2643,15 +2793,14 @@ function doGet(e) {
       if (key.indexOf('transactions/') === 0) transactions[obj.id] = obj;
     } catch (err) {}
   }
-  // Also read manual name fixes from Data_Warga sheet if present
   var sWarga = ss.getSheetByName('Data_Warga');
   if (sWarga && sWarga.getLastRow() > 1) {
     var wData = sWarga.getDataRange().getValues();
     var nameByNik = {}, nameByKk = {};
     for (var w = 1; w < wData.length; w++) {
       var wName = String(wData[w][0] || '').trim();
-      var wNik = String(wData[w][1] || '').replace(/\D/g, '');
-      var wKk = String(wData[w][2] || '').replace(/\D/g, '');
+      var wNik = String(wData[w][1] || '').replace(/\\D/g, '');
+      var wKk = String(wData[w][2] || '').replace(/\\D/g, '');
       if (wName && wName.toLowerCase() !== 'warga') {
         if (wNik.length === 16) nameByNik[wNik] = wName;
         if (wKk.length === 16) nameByKk[wKk] = wName;
@@ -2669,41 +2818,119 @@ function doGet(e) {
 }
 
 function doPost(e) {
-  var payload = JSON.parse(e.postData.contents);
-  var toko = payload.toko || 'kdkmp-selagedang';
-  var ops = payload.ops || [];
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
-  var dbSheet = getOrCreateSheet_(ss, 'RAW_DB_' + toko, ['Key', 'JSON', 'UpdatedAt']);
-  var data = dbSheet.getDataRange().getValues();
-  var rowMap = {};
-  for (var i = 1; i < data.length; i++) {
-    rowMap[String(data[i][0])] = i + 1;
-  }
-  ops.forEach(function(item) {
-    var key = item.relPath;
-    if (item.op === 'del') {
-      if (rowMap[key]) {
-        dbSheet.deleteRow(rowMap[key]);
-        rowMap = rebuildMap_(dbSheet);
-      }
-    } else if (item.op === 'put' && item.data) {
-      var rowVals = [key, JSON.stringify(item.data), new Date().toISOString()];
-      if (rowMap[key]) {
-        dbSheet.getRange(rowMap[key], 1, 1, 3).setValues([rowVals]);
-      } else {
-        dbSheet.appendRow(rowVals);
-        rowMap[key] = dbSheet.getLastRow();
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    var payload = JSON.parse(e.postData.contents);
+    var toko = payload.toko || 'kdkmp-selagedang';
+    var ops = payload.ops || [];
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var dbSheet = getOrCreateSheet_(ss, 'RAW_DB_' + toko, ['Key', 'JSON', 'UpdatedAt']);
+    var data = dbSheet.getDataRange().getValues();
+    var rowMap = {};
+    var existingTxs = {};
+
+    for (var i = 1; i < data.length; i++) {
+      var k = String(data[i][0] || '');
+      rowMap[k] = i + 1;
+      if (k.indexOf('transactions/') === 0 && data[i][1]) {
+        try {
+          var txObj = JSON.parse(data[i][1]);
+          existingTxs[txObj.id] = txObj;
+        } catch (err) {}
       }
     }
+
+    for (var j = 0; j < ops.length; j++) {
+      var item = ops[j];
+      var key = item.relPath;
+      if (item.op === 'del') {
+        if (rowMap[key]) {
+          dbSheet.deleteRow(rowMap[key]);
+          rowMap = rebuildMap_(dbSheet);
+        }
+        if (key.indexOf('transactions/') === 0) {
+          var delId = key.replace('transactions/', '');
+          delete existingTxs[delId];
+        }
+      } else if (item.op === 'put' && item.data) {
+        if (key.indexOf('transactions/') === 0) {
+          var tx = item.data;
+          if (tx.item === 'gas' && tx.kk && String(tx.kk).length === 16) {
+            var checkErr = validateGasRuleServer_(tx, existingTxs);
+            if (checkErr) {
+              return jsonOut_({ ok: false, error: checkErr });
+            }
+          }
+          existingTxs[tx.id] = tx;
+        }
+        var rowVals = [key, JSON.stringify(item.data), new Date().toISOString()];
+        if (rowMap[key]) {
+          dbSheet.getRange(rowMap[key], 1, 1, 3).setValues([rowVals]);
+        } else {
+          dbSheet.appendRow(rowVals);
+          rowMap[key] = dbSheet.getLastRow();
+        }
+      }
+    }
+
+    syncReadableSheets_(ss, dbSheet);
+    return jsonOut_({ ok: true });
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function validateGasRuleServer_(tx, existingTxs) {
+  var targetMonth = String(tx.date || '').slice(0, 7);
+  var qty = Number(tx.qty || 0);
+  var isEmergency = !!tx.isEmergency;
+  if (!isEmergency && qty > 1) {
+    return 'Pembelian Gas LPG 3kg normal maksimal 1 tabung per transaksi.';
+  }
+  if (isEmergency && (qty < 1 || qty > 2)) {
+    return 'Mode Darurat Gas LPG 3kg hanya diizinkan 1 atau 2 tabung.';
+  }
+  if (isEmergency && !String(tx.emergencyReason || '').trim()) {
+    return 'Alasan darurat wajib diisi untuk transaksi Gas LPG 3kg darurat.';
+  }
+  var usedInMonth = 0;
+  var prevSameKk = [];
+  Object.keys(existingTxs).forEach(function(id) {
+    var t = existingTxs[id];
+    if (!t || t.id === tx.id || t.item !== 'gas' || t.kk !== tx.kk) return;
+    if (String(t.date || '').slice(0, 7) === targetMonth) {
+      usedInMonth += Number(t.qty || 0);
+    }
+    if (t.date && t.date <= tx.date) {
+      prevSameKk.push(t);
+    }
   });
-  syncReadableSheets_(ss, dbSheet);
-  return jsonOut_({ ok: true });
+  if (usedInMonth + qty > 4) {
+    return 'Kuota Gas LPG 3kg bulan ' + targetMonth + ' untuk KK ' + tx.kk + ' tidak mencukupi (Terpakai: ' + usedInMonth + '/4 tabung).';
+  }
+  if (!isEmergency && prevSameKk.length > 0) {
+    prevSameKk.sort(function(a, b) { return String(b.date).localeCompare(String(a.date)); });
+    var latest = prevSameKk[0];
+    var waitDays = (Number(latest.qty || 1) >= 2) ? 14 : 7;
+    var nextAllowed = addDaysServer_(latest.date, waitDays);
+    if (tx.date < nextAllowed) {
+      return 'KK ' + tx.kk + ' masih masa jeda Gas LPG 3kg (beli terakhir ' + latest.date + '). Boleh beli lagi mulai ' + nextAllowed + '.';
+    }
+  }
+  return null;
+}
+
+function addDaysServer_(ymd, days) {
+  var p = String(ymd).split('-');
+  var d = new Date(Date.UTC(Number(p[0]), Number(p[1]) - 1, Number(p[2]) + days));
+  return d.toISOString().slice(0, 10);
 }
 
 function syncReadableSheets_(ss, dbSheet) {
   var rows = dbSheet.getDataRange().getValues();
   var wRows = [['Nama Warga', 'No. NIK (16 Digit)', 'No. KK (16 Digit)', 'Status Data']];
-  var tRows = [['Tanggal', 'Jam', 'Nama Warga', 'No. NIK', 'No. KK', 'Komoditas', 'Jumlah']];
+  var tRows = [['Tanggal', 'Jam', 'Nama Warga', 'No. NIK', 'No. KK', 'Komoditas', 'Jumlah', 'Status / Keterangan']];
   for (var i = 1; i < rows.length; i++) {
     var key = String(rows[i][0] || '');
     try {
@@ -2712,7 +2939,10 @@ function syncReadableSheets_(ss, dbSheet) {
         var st = (obj.nik && obj.kk) ? 'Lengkap' : (!obj.kk ? 'Kurang No. KK' : 'Kurang NIK');
         wRows.push([obj.name || '', "'" + (obj.nik || ''), "'" + (obj.kk || ''), st]);
       } else if (key.indexOf('transactions/') === 0) {
-        tRows.push([obj.date || '', obj.time || '', obj.name || '', "'" + (obj.nik || ''), "'" + (obj.kk || ''), obj.itemLabel || '', obj.qty || 0]);
+        var ket = obj.isEmergency
+          ? ('DARURAT: ' + (obj.emergencyReason || 'Tanpa alasan'))
+          : 'Normal';
+        tRows.push([obj.date || '', obj.time || '', obj.name || '', "'" + (obj.nik || ''), "'" + (obj.kk || ''), obj.itemLabel || '', obj.qty || 0, ket]);
       }
     } catch (e) {}
   }
@@ -2722,7 +2952,7 @@ function syncReadableSheets_(ss, dbSheet) {
 
   var sTx = getOrCreateSheet_(ss, 'Riwayat_Transaksi', tRows[0]);
   sTx.clearContents();
-  sTx.getRange(1, 1, tRows.length, 7).setValues(tRows);
+  sTx.getRange(1, 1, tRows.length, 8).setValues(tRows);
 }
 
 function getOrCreateSheet_(ss, name, headers) {
@@ -2835,6 +3065,23 @@ function jsonOut_(obj) {
             body: JSON.stringify({ toko: code, ops: batch })
           });
           if (!resp.ok) throw new Error('HTTP ' + resp.status);
+          let resJson = null;
+          try { resJson = await resp.json(); } catch (_) {}
+          if (resJson && resJson.ok === false) {
+            const rejectedOp = batch[0];
+            if (rejectedOp && rejectedOp.op === 'put' && String(rejectedOp.relPath || '').startsWith('transactions/')) {
+              const badId = rejectedOp.relPath.replace('transactions/', '');
+              transactions = transactions.filter(t => t.id !== badId);
+              saveTransactionsLocal();
+              refreshAllUI();
+            }
+            pendingSyncOps.shift();
+            savePendingOps();
+            updateCloudBadgeUI('online', 'Sheets Aktif');
+            showToast('⚠️ Ditolak Server: ' + (resJson.error || 'Melanggar aturan kuota/jeda.'), 'error');
+            if (pendingSyncOps.length > 0) flushPendingCloudOps();
+            return;
+          }
           pendingSyncOps.splice(0, batch.length);
           savePendingOps();
           updateCloudBadgeUI('online', 'Sheets Aktif');
@@ -3209,6 +3456,13 @@ function jsonOut_(obj) {
       return String(dateStr || '').slice(0, 7);
     }
 
+    function addDaysToYmd(ymd, days) {
+      const p = String(ymd || '').split('-').map(Number);
+      if (p.length !== 3 || !p[0]) return ymd;
+      const d = new Date(Date.UTC(p[0], p[1] - 1, p[2] + Number(days || 0)));
+      return d.toISOString().slice(0, 10);
+    }
+
     function getQuotaStatusForCitizen(citizen, refDateStr, excludeTxId = null) {
       const targetWeek = getWeekKey(refDateStr);
       const targetMonth = getMonthKey(refDateStr);
@@ -3216,14 +3470,37 @@ function jsonOut_(obj) {
       let oilUsed = 0;
       let gasUsed = 0;
       let riceUsed = 0;
+      let gasCooldownActive = false;
+      let gasNextAllowedDate = null;
+      let gasLastTx = null;
+      let gasCooldownDays = 7;
+
       if (citizen && citizen.kk && citizen.kk.length === 16) {
         oilUsed = transactions
           .filter(t => t.id !== excludeTxId && t.item === 'minyak' && t.date === refDateStr && t.kk === citizen.kk)
           .reduce((sum, t) => sum + Number(t.qty || 0), 0);
 
-        gasUsed = transactions
-          .filter(t => t.id !== excludeTxId && t.item === 'gas' && getMonthKey(t.date) === targetMonth && t.kk === citizen.kk)
-          .reduce((sum, t) => sum + Number(t.qty || 0), 0);
+        const gasTxsInMonth = transactions
+          .filter(t => t.id !== excludeTxId && t.item === 'gas' && getMonthKey(t.date) === targetMonth && t.kk === citizen.kk);
+        gasUsed = gasTxsInMonth.reduce((sum, t) => sum + Number(t.qty || 0), 0);
+
+        // Cooldown check across all gas transactions up to refDateStr for this KK
+        const priorGasTxs = transactions
+          .filter(t => t.id !== excludeTxId && t.item === 'gas' && t.kk === citizen.kk && t.date && t.date <= refDateStr)
+          .sort((a, b) => {
+            const cmp = String(b.date).localeCompare(String(a.date));
+            if (cmp !== 0) return cmp;
+            return String(b.time || '').localeCompare(String(a.time || ''));
+          });
+
+        if (priorGasTxs.length > 0) {
+          gasLastTx = priorGasTxs[0];
+          gasCooldownDays = Number(gasLastTx.qty || 1) >= 2 ? 14 : 7;
+          gasNextAllowedDate = addDaysToYmd(gasLastTx.date, gasCooldownDays);
+          if (refDateStr < gasNextAllowedDate) {
+            gasCooldownActive = true;
+          }
+        }
 
         riceUsed = transactions
           .filter(t => t.id !== excludeTxId && t.item === 'beras' && getWeekKey(t.date) === targetWeek && t.kk === citizen.kk)
@@ -3237,6 +3514,10 @@ function jsonOut_(obj) {
         gasUsed,
         gasMax: 4,
         gasRem: Math.max(0, 4 - gasUsed),
+        gasCooldownActive,
+        gasNextAllowedDate,
+        gasLastTx,
+        gasCooldownDays,
         riceUsed,
         riceMax: sphpMaxPerWeek,
         riceRem: Math.max(0, sphpMaxPerWeek - riceUsed),
@@ -4079,10 +4360,9 @@ function jsonOut_(obj) {
     }
 
     function changeGasQty(delta) {
-      const c = citizens.find(x => x.id === selectedCitizenId);
-      const q = c ? getQuotaStatusForCitizen(c, selectedDateStr) : { gasRem: 4 };
-      const maxAllowed = Math.max(1, q.gasRem);
-      gasQty = Math.min(maxAllowed, Math.max(1, gasQty + delta));
+      // Pembelian Gas LPG 3kg normal selalu terkunci 1 tabung per minggu (non-akumulatif)
+      gasQty = 1;
+      showToast('Pembelian normal terkunci 1 tabung/minggu. Gunakan Mode Darurat untuk beli 2 tabung.', 'warn');
       renderCommodities();
     }
 
@@ -4128,11 +4408,12 @@ function jsonOut_(obj) {
         oilBtnHtml = `<button type="button" class="btn-tx btn-tx-ready" onclick="recordTransaction('minyak', 1)">+ Catat 1 Liter Minyak</button>`;
       }
 
-      // 2. GAS LPG 3KG CARD (4 Tabung / Bulan per KK)
+      // 2. GAS LPG 3KG CARD (Strict Non-Accumulative: 1 Tabung / Minggu, Maks 4 / Bulan / KK + Emergency Override)
       let gasCardClass = 'item-card' + (lastRecordedItemKey === 'gas' ? ' just-recorded' : '');
       let gasStepperHtml = '';
       let gasBtnHtml = '';
       let gasPartialBadgeHtml = '';
+      let gasEmergencyTriggerHtml = '';
       const isGasPartial = hasKk && q.gasUsed > 0 && q.gasRem > 0;
 
       if (!hasKk) {
@@ -4143,9 +4424,25 @@ function jsonOut_(obj) {
         gasBtnHtml = `<button type="button" class="btn-tx btn-tx-locked" onclick="focusInlineComplete('nik')">🪪 Isi No. NIK Dulu (MAP)</button>`;
       } else if (q.gasRem <= 0) {
         gasCardClass += ' exhausted';
-        gasBtnHtml = `<button type="button" class="btn-tx btn-tx-disabled" disabled>✅ Sudah Diambil (${q.gasUsed}/${q.gasMax} Tabung)</button>`;
+        gasBtnHtml = `<button type="button" class="btn-tx btn-tx-disabled" disabled>✅ Kuota Bulan Ini Habis (${q.gasUsed}/${q.gasMax} Tbg)</button>`;
+      } else if (q.gasCooldownActive) {
+        gasCardClass += ' cooldown-locked';
+        const nextDateLabel = formatDateIndo(q.gasNextAllowedDate);
+        const lastDateLabel = q.gasLastTx ? formatDateIndo(q.gasLastTx.date) : '-';
+        gasPartialBadgeHtml = `<div class="cooldown-pill">⏳ Jeda ${q.gasCooldownDays} Hari (Beli: ${lastDateLabel})</div>`;
+        gasStepperHtml = `
+          <div style="background:#FFFBEB; border:1px solid #FDE68A; border-radius:7px; padding:7px 9px; margin-bottom:7px; font-size:11.5px; color:#92400E; line-height:1.35;">
+            Boleh beli normal lagi mulai:<br><strong>📅 ${nextDateLabel}</strong>
+          </div>
+        `;
+        gasBtnHtml = `<button type="button" class="btn-tx btn-tx-disabled" disabled>⏳ Masa Jeda s/d ${nextDateLabel}</button>`;
+        gasEmergencyTriggerHtml = `
+          <button type="button" class="btn-emergency-trigger" onclick="openEmergencyGasModal()">
+            🚨 Mode Darurat (Terobos Jeda / 2 Tbg)
+          </button>
+        `;
       } else {
-        if (gasQty > q.gasRem) gasQty = q.gasRem;
+        gasQty = 1;
         if (isGasPartial) {
           gasCardClass += ' partial-used';
           gasPartialBadgeHtml = `<div class="partial-status-pill">✓ Sudah Diambil ${q.gasUsed} Tbg (Sisa ${q.gasRem})</div>`;
@@ -4154,20 +4451,22 @@ function jsonOut_(obj) {
         }
 
         gasStepperHtml = `
-          <div class="sphp-stepper">
-            <button type="button" class="step-btn" onclick="changeGasQty(-1)">−</button>
-            <span class="step-val">${gasQty} Tabung</span>
-            <button type="button" class="step-btn" onclick="changeGasQty(1)">+</button>
+          <div style="background:#F0FDF4; border:1px solid #BBF7D0; border-radius:7px; padding:6px 9px; margin-bottom:7px; font-size:11.5px; color:#166534; font-weight:700; text-align:center;">
+            Jatah Normal: 1 Tabung / Minggu
           </div>
         `;
 
         if (lastRecordedItemKey === 'gas') {
-          gasBtnHtml = `<button type="button" class="btn-tx btn-tx-partial btn-tx-flash" onclick="recordTransaction('gas', ${gasQty})">✅ TERSIMPAN! + Tambah ${gasQty} Tbg Lagi</button>`;
-        } else if (isGasPartial) {
-          gasBtnHtml = `<button type="button" class="btn-tx btn-tx-partial" onclick="recordTransaction('gas', ${gasQty})">+ Tambah ${gasQty} Tbg Lagi (Sisa ${q.gasRem})</button>`;
+          gasBtnHtml = `<button type="button" class="btn-tx btn-tx-partial btn-tx-flash" disabled>✅ TERSIMPAN! (Jeda 7 Hari Aktif)</button>`;
         } else {
-          gasBtnHtml = `<button type="button" class="btn-tx btn-tx-ready" onclick="recordTransaction('gas', ${gasQty})">+ Catat ${gasQty} Tabung Gas 3kg</button>`;
+          gasBtnHtml = `<button type="button" class="btn-tx btn-tx-ready" onclick="recordTransaction('gas', 1)">+ Catat 1 Tabung Gas 3kg</button>`;
         }
+
+        gasEmergencyTriggerHtml = `
+          <button type="button" class="btn-emergency-trigger" onclick="openEmergencyGasModal()">
+            🚨 Mode Darurat (Beli 2 Tabung)
+          </button>
+        `;
       }
 
       // 3. BERAS SPHP CARD (Distinct Royal-Blue partial state when q.riceUsed > 0 && q.riceRem > 0)
@@ -4242,14 +4541,14 @@ function jsonOut_(obj) {
           <div>
             <div class="item-top">
               <span class="item-icon">🔥</span>
-              <span class="item-rule-badge">4 Tbg / Bulan / KK</span>
+              <span class="item-rule-badge">1 Tbg / Mgg • Maks 4/Bln</span>
             </div>
             ${gasPartialBadgeHtml}
             <h4 class="item-name">Gas LPG 3kg</h4>
             <div class="item-sub">Tabung Melon Subsidi</div>
             <div class="quota-meter">
               <div class="quota-numbers">
-                <span style="font-size:11.5px; font-weight:700; color:#475569;">Sisa Kuota:</span>
+                <span style="font-size:11.5px; font-weight:700; color:#475569;">Sisa Kuota Bln Ini:</span>
                 <span class="quota-rem ${!hasKk ? 'muted' : (q.gasRem === 0 ? 'zero' : (isGasPartial ? 'partial' : ''))}">
                   ${hasKk ? `${q.gasRem} / ${q.gasMax} Tabung` : 'Terkunci'}
                 </span>
@@ -4262,6 +4561,7 @@ function jsonOut_(obj) {
           <div>
             ${gasStepperHtml}
             ${gasBtnHtml}
+            ${gasEmergencyTriggerHtml}
           </div>
         </div>
 
@@ -4325,15 +4625,87 @@ function jsonOut_(obj) {
       }
     }
 
-    function buildItemLabel(itemKey, qty) {
+    let emergencyGasQty = 1;
+
+    function openEmergencyGasModal() {
+      const c = citizens.find(x => x.id === selectedCitizenId);
+      if (!c) return;
+      if (!c.kk || c.kk.length !== 16) {
+        return showToast('Butuh 16 digit No. KK untuk transaksi darurat.', 'error');
+      }
+      if (!c.nik || c.nik.length !== 16) {
+        return showToast('Butuh 16 digit No. NIK pembeli (wajib untuk MAP Pertamina).', 'error');
+      }
+
+      const q = getQuotaStatusForCitizen(c, selectedDateStr);
+      if (q.gasRem <= 0) {
+        return showToast('Kuota Gas LPG 3kg bulan ini sudah habis (4/4 tabung).', 'error');
+      }
+
+      document.getElementById('emgCitizenName').textContent = c.name;
+      document.getElementById('emgCitizenMeta').textContent =
+        `KK: ${c.kk} • Sisa Kuota Bulan Ini: ${q.gasRem} / ${q.gasMax} Tabung`;
+
+      const opt1 = document.getElementById('emgQtyOpt1');
+      const opt2 = document.getElementById('emgQtyOpt2');
+      opt1.disabled = q.gasRem < 1;
+      opt2.disabled = q.gasRem < 2;
+
+      // Default to 2 tabung if not in cooldown and sisa >= 2, else 1 tabung
+      const defaultQty = (!q.gasCooldownActive && q.gasRem >= 2) ? 2 : 1;
+      selectEmergencyGasQty(defaultQty);
+
+      document.getElementById('emgReasonInput').value = '';
+      document.querySelectorAll('#emgReasonChips .emergency-chip').forEach(btn => btn.classList.remove('active'));
+      document.getElementById('emergencyGasModal').classList.add('open');
+    }
+
+    function closeEmergencyGasModal() {
+      document.getElementById('emergencyGasModal').classList.remove('open');
+    }
+
+    function selectEmergencyGasQty(qty) {
+      emergencyGasQty = Number(qty) === 2 ? 2 : 1;
+      document.getElementById('emgQtyOpt1').classList.toggle('active', emergencyGasQty === 1);
+      document.getElementById('emgQtyOpt2').classList.toggle('active', emergencyGasQty === 2);
+
+      const waitDays = emergencyGasQty === 2 ? 14 : 7;
+      const nextDate = addDaysToYmd(selectedDateStr, waitDays);
+      document.getElementById('emgCooldownForecast').innerHTML =
+        `⏳ Masa jeda berikutnya otomatis terkunci <strong>${waitDays} hari</strong> (baru boleh beli lagi mulai <strong>${formatDateIndo(nextDate)}</strong>).`;
+    }
+
+    function pickEmergencyChip(btnEl, reasonText) {
+      document.querySelectorAll('#emgReasonChips .emergency-chip').forEach(btn => btn.classList.remove('active'));
+      btnEl.classList.add('active');
+      document.getElementById('emgReasonInput').value = reasonText;
+    }
+
+    function confirmEmergencyGasTransaction() {
+      const reason = (document.getElementById('emgReasonInput').value || '').trim();
+      if (!reason) {
+        showToast('Wajib pilih atau ketik alasan darurat terlebih dahulu!', 'error');
+        document.getElementById('emgReasonInput').focus();
+        return;
+      }
+      closeEmergencyGasModal();
+      recordTransaction('gas', emergencyGasQty, { isEmergency: true, emergencyReason: reason });
+    }
+
+    function buildItemLabel(itemKey, qty, isEmergency = false) {
       if (itemKey === 'minyak') return `Minyak Goreng (${qty}L)`;
-      if (itemKey === 'gas') return `Gas LPG 3kg (${qty} Tbg)`;
+      if (itemKey === 'gas') {
+        return isEmergency ? `🚨 Gas LPG 3kg (${qty} Tbg • DARURAT)` : `Gas LPG 3kg (${qty} Tbg)`;
+      }
       return `Beras SPHP (${qty} Pack)`;
     }
 
-    function recordTransaction(itemKey, qty) {
+    function recordTransaction(itemKey, qty, opts = {}) {
       const c = citizens.find(x => x.id === selectedCitizenId);
       if (!c) return;
+
+      const isEmergency = Boolean(opts && opts.isEmergency);
+      const emergencyReason = String((opts && opts.emergencyReason) || '').trim();
 
       if (!c.kk || c.kk.length !== 16) {
         return showToast('Butuh 16 digit No. KK untuk mengecek kuota keluarga.', 'error');
@@ -4353,13 +4725,28 @@ function jsonOut_(obj) {
         if (q.gasRem < qty) {
           return showToast(`Sisa kuota Gas LPG 3kg bulan ini untuk KK ini hanya ${q.gasRem} tabung.`, 'error');
         }
+        if (!isEmergency) {
+          if (qty > 1) {
+            return showToast('Pembelian Gas LPG 3kg normal dibatasi 1 tabung/minggu. Gunakan Mode Darurat untuk 2 tabung.', 'error');
+          }
+          if (q.gasCooldownActive) {
+            return showToast(`Masih masa jeda ${q.gasCooldownDays} hari! Boleh beli lagi mulai ${formatDateIndo(q.gasNextAllowedDate)}.`, 'error');
+          }
+        } else {
+          if (qty < 1 || qty > 2) {
+            return showToast('Mode Darurat Gas LPG 3kg hanya diizinkan 1 atau 2 tabung.', 'error');
+          }
+          if (!emergencyReason) {
+            return showToast('Alasan darurat wajib diisi untuk transaksi Gas LPG 3kg darurat.', 'error');
+          }
+        }
       } else if (itemKey === 'beras') {
         if (q.riceRem < qty) {
           return showToast(`Sisa kuota Beras SPHP minggu ini untuk KK ini hanya ${q.riceRem} pack.`, 'error');
         }
       }
 
-      const label = buildItemLabel(itemKey, qty);
+      const label = buildItemLabel(itemKey, qty, isEmergency);
       const tx = {
         id: uid(),
         date: selectedDateStr,
@@ -4372,6 +4759,10 @@ function jsonOut_(obj) {
         itemLabel: label,
         qty: Number(qty)
       };
+      if (itemKey === 'gas' && isEmergency) {
+        tx.isEmergency = true;
+        tx.emergencyReason = emergencyReason;
+      }
 
       transactions.unshift(tx);
       saveTransactionsLocal();
@@ -4429,7 +4820,8 @@ function jsonOut_(obj) {
       if (editingTxObj.item === 'minyak') {
         editTxMaxAllowed = Math.max(1, q.oilRem);
       } else if (editingTxObj.item === 'gas') {
-        editTxMaxAllowed = Math.max(1, q.gasRem);
+        const cap = editingTxObj.isEmergency ? 2 : 1;
+        editTxMaxAllowed = Math.max(1, Math.min(cap, q.gasRem));
       } else {
         editTxMaxAllowed = Math.max(1, q.riceRem);
       }
@@ -4464,10 +4856,20 @@ function jsonOut_(obj) {
         showToast(`Jumlah melebihi sisa kuota (${rem}).`, 'error');
         return;
       }
+      if (editingTxObj.item === 'gas' && !editingTxObj.isEmergency) {
+        if (editTxQtyVal > 1) {
+          showToast('Transaksi Gas normal maksimal 1 tabung.', 'error');
+          return;
+        }
+        if (q.gasCooldownActive) {
+          showToast(`Tanggal ${formatDateIndo(newDate)} masih dalam masa jeda (boleh mulai ${formatDateIndo(q.gasNextAllowedDate)}).`, 'error');
+          return;
+        }
+      }
 
       editingTxObj.qty = Number(editTxQtyVal);
       editingTxObj.date = newDate;
-      editingTxObj.itemLabel = buildItemLabel(editingTxObj.item, editingTxObj.qty);
+      editingTxObj.itemLabel = buildItemLabel(editingTxObj.item, editingTxObj.qty, Boolean(editingTxObj.isEmergency));
 
       saveTransactionsLocal();
       queueCloudSync('put', `transactions/${editingTxObj.id}`, editingTxObj);
@@ -4670,7 +5072,10 @@ function jsonOut_(obj) {
                 <tr>
                   <td style="white-space:nowrap; font-family:monospace;">${t.time || '-'}</td>
                   <td><strong>${escapeHtml(t.name)}</strong></td>
-                  <td><span class="tag tag-green">${escapeHtml(t.itemLabel)}</span></td>
+                  <td>
+                    <span class="tag ${t.isEmergency ? 'tag-emergency' : 'tag-green'}">${escapeHtml(t.itemLabel)}</span>
+                    ${t.isEmergency && t.emergencyReason ? `<div style="font-size:10.5px; color:#991B1B; margin-top:2px;">Alasan: ${escapeHtml(t.emergencyReason)}</div>` : ''}
+                  </td>
                   <td style="font-family:monospace; font-size:11px;">
                     ${t.nik ? `NIK:${t.nik}` : ''}${t.nik && t.kk ? '<br>' : ''}${t.kk ? `KK:${t.kk}` : ''}
                   </td>
@@ -4930,7 +5335,10 @@ function jsonOut_(obj) {
                   <tr>
                     <td style="white-space:nowrap;">${formatDateIndo(t.date)} <span style="color:#64748B;">${t.time || ''}</span></td>
                     <td><strong>${escapeHtml(t.name)}</strong></td>
-                    <td>${escapeHtml(t.itemLabel)}</td>
+                    <td>
+                      ${t.isEmergency ? `<span class="tag tag-emergency">${escapeHtml(t.itemLabel)}</span>` : escapeHtml(t.itemLabel)}
+                      ${t.isEmergency && t.emergencyReason ? `<div style="font-size:10.5px; color:#991B1B; margin-top:2px;">Alasan: ${escapeHtml(t.emergencyReason)}</div>` : ''}
+                    </td>
                     <td><strong>${t.qty}</strong></td>
                     <td style="font-family:monospace; font-size:11px;">
                       ${t.nik ? `NIK:${t.nik}` : ''}${t.nik && t.kk ? '<br>' : ''}${t.kk ? `KK:${t.kk}` : ''}
@@ -4963,10 +5371,13 @@ function jsonOut_(obj) {
       }
 
       const rows = [
-        ['Tanggal', 'Jam', 'Nama_Warga', 'No_NIK_16_Digit', 'No_KK_16_Digit', 'Komoditas', 'Jumlah']
+        ['Tanggal', 'Jam', 'Nama_Warga', 'No_NIK_16_Digit', 'No_KK_16_Digit', 'Komoditas', 'Jumlah', 'Status_Keterangan']
       ];
 
       transactions.forEach(t => {
+        const statusKet = t.isEmergency
+          ? `DARURAT: ${t.emergencyReason || 'Tanpa alasan'}`
+          : 'Normal';
         rows.push([
           t.date,
           t.time || '',
@@ -4974,7 +5385,8 @@ function jsonOut_(obj) {
           t.nik ? `="${t.nik}"` : '',
           t.kk ? `="${t.kk}"` : '',
           `"${String(t.itemLabel || '').replace(/"/g, '""')}"`,
-          t.qty
+          t.qty,
+          `"${String(statusKet).replace(/"/g, '""')}"`
         ]);
       });
 
