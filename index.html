@@ -131,10 +131,32 @@
     }
     .card-header {
       background: #F8FAFC; border-bottom: 1px solid var(--excel-border);
-      padding: 9px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 9px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
     }
     .card-title { font-weight: 700; font-size: 13px; color: var(--text-main); display: flex; align-items: center; gap: 6px; }
     .card-body { padding: 12px; }
+
+    /* ================= COPY BUTTON ================= */
+    .btn-copy-id {
+      background: #EFF6FF; border: 1px solid #BFDBFE; color: #1D4ED8;
+      border-radius: 5px; padding: 2px 6px; font-size: 10.5px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 3px;
+      margin-left: 4px; vertical-align: middle; line-height: 1.2;
+    }
+    .btn-copy-id:active { background: #DBEAFE; transform: scale(0.96); }
+    .row-identical td { background: #FFFBEB !important; }
+
+    /* ================= TX FILTER TOOLBAR ================= */
+    .tx-filter-bar {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 8px; background: #F8FAFC; border: 1px solid var(--excel-border);
+      border-radius: 9px; padding: 10px; margin-bottom: 10px; align-items: end;
+    }
+    .tx-kpi-strip {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+      background: #ECFDF5; border: 1px solid #A7F3D0; border-radius: 8px;
+      padding: 8px 12px; margin-bottom: 10px; font-size: 12.5px; color: #065F46;
+    }
 
     /* ================= SEARCH & NUMPAD ================= */
     .scan-hero-row { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-bottom: 10px; }
@@ -200,8 +222,8 @@
 
     .id-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
     .id-cell { background: #FFFFFF; border: 1px solid var(--excel-border); border-radius: 7px; padding: 6px 8px; }
-    .id-label { font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--text-light); }
-    .id-val { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; font-weight: 700; color: var(--text-main); word-break: break-all; }
+    .id-label { font-size: 10px; font-weight: 700; text-transform: uppercase; color: var(--text-light); display: flex; align-items: center; justify-content: space-between; }
+    .id-val { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12.5px; font-weight: 700; color: var(--text-main); word-break: break-all; margin-top: 2px; }
 
     .inline-complete-box { background: #FFFBEB; border: 1px dashed #F59E0B; border-radius: 8px; padding: 9px; margin-top: 8px; }
     .inline-complete-title { font-size: 11.5px; font-weight: 700; color: #92400E; margin-bottom: 6px; }
@@ -224,7 +246,7 @@
     .form-group { margin-bottom: 8px; }
     .form-label { display: flex; justify-content: space-between; font-size: 11.5px; font-weight: 700; color: #334155; margin-bottom: 3px; }
 
-    /* ================= COMMODITIES & PURCHASE HISTORY INFO BOX ================= */
+    /* ================= COMMODITIES ================= */
     .date-toolbar {
       background: #FFFFFF; border: 1px solid var(--excel-border); border-radius: var(--radius-md);
       padding: 9px 12px; margin-bottom: 12px; display: flex; flex-wrap: wrap;
@@ -260,7 +282,6 @@
     .item-name { font-size: 15px; font-weight: 800; color: var(--text-main); margin: 0 0 2px 0; }
     .item-sub { font-size: 11.5px; color: var(--text-muted); margin-bottom: 8px; }
 
-    /* Universal Last Purchase & Next Eligible Info Box (All 3 Commodities) */
     .tx-schedule-box {
       background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 7px;
       padding: 6px 8px; margin-bottom: 8px; font-size: 11px; line-height: 1.38; color: #334155;
@@ -387,6 +408,29 @@
     .mobile-sticky-citizen { display: none; }
     .mobile-bottom-nav { display: none; }
 
+    /* ================= PRINT REPORT AREA (HIDDEN ON SCREEN) ================= */
+    #printReportArea { display: none; }
+
+    @media print {
+      @page { size: A4 landscape; margin: 12mm; }
+      html, body { background: #FFFFFF !important; color: #000000 !important; padding: 0 !important; margin: 0 !important; }
+      .top-ribbon, .formula-bar, .sheet-tabs-bar, .main-wrap, .mobile-bottom-nav, .modal-backdrop, .toast-container, .app-credit-bar { display: none !important; }
+      #printReportArea { display: block !important; width: 100%; font-family: Arial, Helvetica, sans-serif; color: #000; }
+      .pr-header { border-bottom: 2.5px solid #000; padding-bottom: 8px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: flex-end; }
+      .pr-org { font-size: 18px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.4px; }
+      .pr-title { font-size: 14px; font-weight: 700; margin-top: 2px; }
+      .pr-meta { font-size: 11px; text-align: right; line-height: 1.4; }
+      table.pr-table { width: 100%; border-collapse: collapse; font-size: 10.5px; margin-top: 6px; }
+      table.pr-table th { background: #E2E8F0 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; border: 1px solid #334155; padding: 6px 5px; text-align: left; font-weight: 700; }
+      table.pr-table td { border: 1px solid #475569; padding: 5px; vertical-align: middle; }
+      .pr-mono { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 10px; white-space: nowrap; }
+      .pr-warn { background: #FEF3C7 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; font-weight: 700; }
+      .pr-summary { margin-top: 10px; font-size: 11.5px; font-weight: 700; display: flex; justify-content: space-between; border-top: 1.5px solid #000; padding-top: 6px; }
+      .pr-sign { margin-top: 28px; display: flex; justify-content: flex-end; }
+      .pr-sign-box { text-align: center; min-width: 200px; font-size: 11px; }
+      .pr-sign-space { height: 55px; }
+    }
+
     @media (max-width: 899px) {
       body { padding-bottom: calc(76px + var(--safe-bottom)); }
       .formula-bar, .sheet-tabs-bar { display: none; }
@@ -419,6 +463,9 @@
 </head>
 <body>
 
+  <!-- PRINT REPORT AREA (A4 LANDSCAPE) -->
+  <div id="printReportArea"></div>
+
   <!-- TOP EXCEL RIBBON -->
   <header class="top-ribbon">
     <div class="brand-area">
@@ -429,7 +476,7 @@
       </div>
     </div>
     <div class="ribbon-actions">
-      <button type="button" class="btn-ribbon" id="sphpPolicyBtn" onclick="openPolicyModal()" title="Atur Aturan Kuota Masing-Masing Komoditas">
+      <button type="button" class="btn-ribbon" id="sphpPolicyBtn" onclick="openPolicyModal()" title="Atur Aturan Kuota & Nama KDKMP">
         <span>⚙️</span><span>Aturan Kuota</span>
       </button>
       <button type="button" class="cloud-status-btn" id="cloudStatusBtn" onclick="openCloudModal()" title="Pengaturan Sinkronisasi Multi-Device">
@@ -563,7 +610,7 @@
           <div class="card">
             <div class="card-header">
               <div class="card-title">🧾 Riwayat Transaksi (<span id="recentDateLabel">Hari Ini</span>)</div>
-              <button type="button" class="btn btn-outline btn-sm" onclick="switchView('db')">Lihat Semua →</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="switchView('db')">Lihat Semua &amp; Cetak PDF →</button>
             </div>
             <div class="card-body" id="recentTxContainer"></div>
           </div>
@@ -613,7 +660,7 @@
         <div class="card-header"><div class="card-title">☁️ Sinkronisasi Multi-Device &amp; Export Excel</div></div>
         <div class="card-body" style="display:flex; flex-wrap:wrap; gap:8px;">
           <button type="button" class="btn btn-green" onclick="openCloudModal()">☁️ Atur Database Bersama (Multi-Device)</button>
-          <button type="button" class="btn btn-outline" onclick="openPolicyModal()">⚙️ Atur Aturan Kuota Unit</button>
+          <button type="button" class="btn btn-outline" onclick="openPolicyModal()">⚙️ Atur Nama KDKMP &amp; Kuota</button>
           <button type="button" class="btn btn-outline" onclick="exportCSV()">📥 Download Rekap Excel (.CSV)</button>
           <button type="button" class="btn btn-outline" onclick="backupJSON()">💾 Simpan Cadangan (.JSON)</button>
           <label class="btn btn-outline" style="margin:0; cursor:pointer;">
@@ -623,6 +670,7 @@
         </div>
       </div>
 
+      <!-- DATABASE WARGA -->
       <div class="card" style="margin-bottom:12px;">
         <div class="card-header">
           <div class="card-title">👥 Database Warga Terdaftar <span class="badge-digit ok" id="citizenCountBadge">0</span></div>
@@ -632,8 +680,12 @@
           <div id="genericWargaAlertBox" style="display:none; background:#FEF2F2; border:1px solid #FECACA; border-radius:8px; padding:9px 11px; margin-bottom:9px; font-size:12px; color:#991B1B;">
             <strong>⚠️ Terdeteksi <span id="genericWargaCountText">0</span> data bernama "Warga":</strong> Ketuk tombol <strong>✏️ Edit</strong> pada baris terkait untuk mengisi nama aslinya.
           </div>
+          <div id="identicalIdAlertBox" style="display:none; background:#FFFBEB; border:1px solid #F59E0B; border-radius:8px; padding:9px 11px; margin-bottom:9px; font-size:12px; color:#92400E;">
+            <strong>⚠️ Terdeteksi <span id="identicalIdCountText">0</span> warga dengan NIK &amp; No. KK IDENTIK:</strong> Artinya salah satu nomor kemungkinan belum sesuai dokumen asli (KTP/KK). Klik filter <strong>"⚠️ NIK &amp; KK Identik"</strong> di bawah untuk memeriksa dan memperbaikinya.
+          </div>
           <div class="filter-pills">
             <button type="button" class="filter-chip active" id="fltAll" onclick="setDbFilter('all')">Semua Data</button>
+            <button type="button" class="filter-chip" id="fltIdentical" onclick="setDbFilter('identical_id')" style="border-color:#F59E0B; color:#92400E;">⚠️ NIK &amp; KK Identik (<span id="fltIdenticalCount">0</span>)</button>
             <button type="button" class="filter-chip" id="fltGenericName" onclick="setDbFilter('generic_name')" style="display:none; border-color:#FCA5A5; color:#B91C1C;">⚠️ Nama "Warga" (<span id="fltGenericCount">0</span>)</button>
             <button type="button" class="filter-chip" id="fltNoKk" onclick="setDbFilter('missing_kk')">⚠️ Belum Ada No. KK</button>
             <button type="button" class="filter-chip" id="fltNoNik" onclick="setDbFilter('missing_nik')">⚠️ Belum Ada NIK</button>
@@ -643,12 +695,57 @@
         </div>
       </div>
 
+      <!-- RIWAYAT TRANSAKSI & CETAK PDF -->
       <div class="card">
         <div class="card-header">
           <div class="card-title">📜 Seluruh Riwayat Pengambilan Sembako <span class="badge-digit ok" id="txCountBadge">0</span></div>
-          <input type="text" id="txSearchInput" class="form-input" style="max-width:230px; min-height:36px; font-size:12.5px;" placeholder="Cari riwayat warga / tanggal / barang..." oninput="renderDatabaseTab()" />
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-green btn-sm" onclick="printFilteredTransactionsPdf()">🖨️ Cetak / Download PDF</button>
+          </div>
         </div>
-        <div class="card-body" id="fullTxTableContainer"></div>
+        <div class="card-body">
+          <div class="tx-filter-bar">
+            <div>
+              <label class="form-label"><span>Filter Item / Barang</span></label>
+              <select id="txFilterItem" class="form-input" style="min-height:36px; font-size:12.5px;" onchange="renderDatabaseTab()">
+                <option value="all">Semua Item</option>
+                <option value="gas">🔥 Gas LPG 3kg</option>
+                <option value="minyak">🛢️ Minyak Goreng</option>
+                <option value="beras">🌾 Beras SPHP</option>
+              </select>
+            </div>
+            <div>
+              <label class="form-label"><span>Periode Laporan</span></label>
+              <select id="txFilterPeriodType" class="form-input" style="min-height:36px; font-size:12.5px;" onchange="onTxPeriodTypeChange()">
+                <option value="all">Semua Tanggal</option>
+                <option value="day">Per Hari Tertentu</option>
+                <option value="month">Per Bulan</option>
+              </select>
+            </div>
+            <div id="txFilterDateWrap" style="display:none;">
+              <label class="form-label"><span>Pilih Tanggal</span></label>
+              <input type="date" id="txFilterDate" class="form-input" style="min-height:36px; font-size:12.5px;" onchange="renderDatabaseTab()" />
+            </div>
+            <div id="txFilterMonthWrap" style="display:none;">
+              <label class="form-label"><span>Pilih Bulan</span></label>
+              <input type="month" id="txFilterMonth" class="form-input" style="min-height:36px; font-size:12.5px;" onchange="renderDatabaseTab()" />
+            </div>
+            <div>
+              <label class="form-label"><span>Cari Warga / NIK / KK</span></label>
+              <input type="text" id="txSearchInput" class="form-input" style="min-height:36px; font-size:12.5px;" placeholder="Ketik nama / 16 digit..." oninput="renderDatabaseTab()" />
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn btn-outline btn-sm" style="width:100%; min-height:36px;" onclick="resetTxFilters()">Reset Filter</button>
+            </div>
+          </div>
+
+          <div class="tx-kpi-strip" id="txFilterKpiBar">
+            <span>Menampilkan <strong>0 transaksi</strong></span>
+            <span>Total Qty: <strong>0</strong></span>
+          </div>
+
+          <div id="fullTxTableContainer"></div>
+        </div>
       </div>
     </section>
 
@@ -669,17 +766,21 @@
   <div class="modal-backdrop" id="policyModal">
     <div class="modal-card mobile-full-modal" style="max-width:560px;">
       <div class="modal-header">
-        <div style="font-weight:800; font-size:14px;">⚙️ Pengaturan Aturan Kuota Unit KDKMP</div>
+        <div style="font-weight:800; font-size:14px;">⚙️ Pengaturan Nama KDKMP &amp; Aturan Kuota</div>
         <button type="button" class="modal-close" onclick="closePolicyModal()">✕</button>
       </div>
       <div class="card-body">
         <div class="form-group">
-          <label class="form-label"><span>Nama Koperasi / Unit Gerai</span></label>
-          <input type="text" id="policyOrgNameInput" class="form-input" placeholder="Contoh: KDKMP Selagedang" />
+          <label class="form-label"><span>Nama Koperasi / Unit Gerai (Tampil di Header &amp; Kop PDF)</span></label>
+          <input type="text" id="policyOrgNameInput" class="form-input" placeholder="Contoh: KDKMP Selagedang Cibeber" />
+        </div>
+        <div class="form-group">
+          <label class="form-label"><span>Nama Manager / Penanggung Jawab (Tanda Tangan PDF)</span></label>
+          <input type="text" id="policyManagerNameInput" class="form-input" placeholder="Contoh: Abdurrahman Hidayatullah" />
         </div>
 
         <div style="background:#EFF6FF; border:1px solid #BFDBFE; border-radius:8px; padding:8px 10px; font-size:12px; color:#1E40AF; margin-bottom:10px;">
-          Setiap manager unit bisa mengatur <strong>Periode Reset (Per Hari / Per Minggu / Per Bulan)</strong>, <strong>Batas Maksimal</strong>, <strong>Kunci Identitas (Per KK / Per NIK)</strong>, dan <strong>Jeda Hari</strong> tanpa mengubah kode aplikasi.
+          Setiap manager unit bisa mengatur <strong>Nama KDKMP</strong>, <strong>Periode Reset (Per Hari / Per Minggu / Per Bulan)</strong>, <strong>Batas Maksimal</strong>, <strong>Kunci Identitas (Per KK / Per NIK)</strong>, dan <strong>Jeda Hari</strong> tanpa mengubah kode aplikasi.
         </div>
 
         <!-- 1. BERAS SPHP -->
@@ -797,7 +898,7 @@
 
         <div style="display:flex; gap:8px; margin-top:10px;">
           <button type="button" class="btn btn-green" style="flex:1; min-height:46px;" onclick="savePolicySettings()">
-            💾 Simpan Aturan Kuota Unit Ini
+            💾 Simpan Pengaturan Unit Ini
           </button>
           <button type="button" class="btn btn-outline" style="min-height:46px;" onclick="closePolicyModal()">
             Batal
@@ -902,6 +1003,9 @@
           <label class="form-label"><span>No. KK (16 Digit)</span><span id="editCitizenKkLen" style="color:var(--excel-green);">0/16</span></label>
           <input type="tel" maxlength="16" id="editCitizenKk" class="form-input mono-input" placeholder="Kosongkan jika belum ada..." oninput="updateEditCitizenDigitCounters()" />
         </div>
+        <div id="editIdenticalWarn" style="display:none; background:#FFFBEB; border:1px solid #F59E0B; border-radius:7px; padding:7px 9px; font-size:11.5px; color:#92400E; margin-bottom:10px;">
+          ⚠️ Perhatian: <strong>No. NIK dan No. KK masih identik (sama persis).</strong> Pastikan Anda memperbarui salah satu nomor sesuai dokumen asli.
+        </div>
         <div style="display:flex; gap:8px;">
           <button type="button" class="btn btn-green" style="flex:1; min-height:44px;" onclick="saveEditedCitizen()">💾 Simpan Perubahan</button>
           <button type="button" class="btn btn-outline" style="min-height:44px;" onclick="closeEditCitizenModal()">Batal</button>
@@ -956,7 +1060,7 @@
         </div>
         <div id="shareLocalBox" style="background:#F0F9FF; border:1.5px solid #BAE6FD; border-radius:9px; padding:10px; margin-bottom:10px;">
           <div style="font-weight:800; font-size:12.5px; color:#075985; margin-bottom:4px;">🔒 Bagikan Link Mode Lokal (Untuk Manager KDKMP Lain):</div>
-          <div style="font-size:11.5px; color:#0369A1; margin-bottom:8px;">Manager unit lain bisa memakai aplikasi ini secara mandiri dan mengatur aturan kuotanya sendiri tanpa mencampuri database KDKMP Selagedang.</div>
+          <div style="font-size:11.5px; color:#0369A1; margin-bottom:8px;">Manager unit lain bisa memakai aplikasi ini secara mandiri dan mengatur nama KDKMP serta aturan kuotanya sendiri tanpa mencampuri database KDKMP Selagedang.</div>
           <button type="button" class="btn btn-outline btn-sm" style="width:100%; border-color:#7DD3FC; color:#0369A1;" onclick="copyLocalOnlyLink()">🔗 Salin Link Aplikasi Mode Lokal</button>
         </div>
         <div id="shareWorkerBox" style="display:none; background:#ECFDF5; border:1.5px solid #86EFAC; border-radius:9px; padding:10px;">
@@ -1024,7 +1128,7 @@
 
   <script>
     /* =====================================================================
-       STATE & DYNAMIC MULTI-UNIT QUOTA POLICY
+       STATE & DYNAMIC MULTI-UNIT QUOTA POLICY (KEYS UNCHANGED - ZERO DATA LOSS)
     ===================================================================== */
     const STORAGE_CITIZENS = 'kdkmp_citizens_v3';
     const STORAGE_TX = 'kdkmp_tx_v3';
@@ -1036,13 +1140,14 @@
     function getDefaultPolicy() {
       return {
         orgName: 'KDKMP Selagedang',
+        managerName: '',
         rules: {
           minyak: {
             enabled: true,
-            period: 'daily',         // 'daily' | 'weekly' | 'monthly'
+            period: 'daily',
             maxQty: 1,
             maxPerTx: 1,
-            keyBasis: 'nik_warn_kk', // 'kk' | 'nik' | 'nik_warn_kk'
+            keyBasis: 'nik_warn_kk',
             cooldownDays: 0,
             allowEmergency: false
           },
@@ -1074,6 +1179,9 @@
       if (typeof incoming.orgName === 'string' && incoming.orgName.trim()) {
         out.orgName = incoming.orgName.trim();
       }
+      if (typeof incoming.managerName === 'string') {
+        out.managerName = incoming.managerName.trim();
+      }
       if (incoming.rules && typeof incoming.rules === 'object') {
         ['minyak', 'gas', 'beras'].forEach(k => {
           if (incoming.rules[k] && typeof incoming.rules[k] === 'object') {
@@ -1081,7 +1189,6 @@
           }
         });
       }
-      // Backward compatibility with legacy v1 policy storage
       if (incoming.sphpMaxPerWeek && (!incoming.rules || !incoming.rules.beras)) {
         out.rules.beras.maxQty = Number(incoming.sphpMaxPerWeek) || 5;
         out.rules.beras.maxPerTx = out.rules.beras.maxQty;
@@ -1115,8 +1222,6 @@
     let torchEnabled = false;
     let scanMode = 'line';
     let qrLoopTimer = null;
-    let tesseractWorker = null;
-    let isOcrBusy = false;
 
     const syncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel(CHANNEL_NAME) : null;
     if (syncChannel) {
@@ -1139,6 +1244,48 @@
 
     function notifyLocalTabs() {
       if (syncChannel) syncChannel.postMessage({ type: 'DATA_UPDATED', ts: Date.now() });
+    }
+
+    /* =====================================================================
+       COPY & IDENTICAL NIK/KK HELPERS
+    ===================================================================== */
+    function isIdenticalNikKk(nik, kk) {
+      const n = cleanDigits(nik);
+      const k = cleanDigits(kk);
+      return n.length > 0 && k.length > 0 && n === k;
+    }
+
+    function copyIdText(text, label) {
+      const clean = String(text || '').trim();
+      if (!clean) return showToast(`${label} masih kosong.`, 'warn');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(clean)
+          .then(() => showToast(`📋 ${label} tersalin: ${clean}`))
+          .catch(() => fallbackCopyText(clean, label));
+      } else {
+        fallbackCopyText(clean, label);
+      }
+    }
+
+    function fallbackCopyText(text, label) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(`📋 ${label} tersalin: ${text}`);
+      } catch (e) {
+        prompt(`Salin ${label}:`, text);
+      }
+      document.body.removeChild(ta);
+    }
+
+    function renderCopyBtn(val, label) {
+      if (!val) return '';
+      return `<button type="button" class="btn-copy-id" onclick="event.stopPropagation(); copyIdText('${escapeHtml(val)}', '${escapeHtml(label)}')" title="Salin ${escapeHtml(label)}">📋 Copy</button>`;
     }
 
     function loadFromStorage(migrateLegacy = true) {
@@ -1418,8 +1565,6 @@
 
     function mergeCloudSnapshot(data) {
       if (!data || typeof data !== 'object') return;
-
-      // Sync unit policy if stored in cloud & no pending local policy change
       const hasPendingPolicy = pendingSyncOps.some(op => op.relPath === 'settings/policy');
       const incomingPolicy = data.policy || (data.settings && data.settings.policy);
       if (incomingPolicy && !hasPendingPolicy) {
@@ -1574,7 +1719,7 @@
     }
 
     /* =====================================================================
-       UNIVERSAL DATE, PERIOD & LAST-PURCHASE / NEXT-ELIGIBLE ENGINE
+       DATE, PERIOD & QUOTA ENGINE
     ===================================================================== */
     function uid() { return 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7); }
     function cleanDigits(str) { return String(str || '').replace(/\D/g, ''); }
@@ -1588,6 +1733,12 @@
       const [y, m, d] = dateStr.split('-');
       const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
       return `${parseInt(d, 10)} ${months[parseInt(m, 10) - 1] || m} ${y}`;
+    }
+    function formatMonthIndo(monthStr) {
+      if (!monthStr) return '-';
+      const [y, m] = monthStr.split('-');
+      const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+      return `${months[parseInt(m, 10) - 1] || m} ${y}`;
     }
     function formatDateIndoWithDay(dateStr) {
       if (!dateStr) return '-';
@@ -1622,29 +1773,20 @@
       const d = new Date(Date.UTC(p[0], p[1] - 1, p[2] + Number(days || 0)));
       return d.toISOString().slice(0, 10);
     }
-
     function getNextPeriodResetDate(dateStr, period) {
-      if (period === 'daily') {
-        return addDaysToYmd(dateStr, 1);
-      }
+      if (period === 'daily') return addDaysToYmd(dateStr, 1);
       if (period === 'monthly') {
         const [y, m] = dateStr.split('-').map(Number);
         const nextM = m === 12 ? 1 : m + 1;
         const nextY = m === 12 ? y + 1 : y;
         return `${nextY}-${String(nextM).padStart(2, '0')}-01`;
       }
-      // Weekly reset: next Monday
       const p = dateStr.split('-').map(Number);
       const d = new Date(Date.UTC(p[0], p[1] - 1, p[2]));
-      const dayNum = d.getUTCDay() || 7; // Mon=1..Sun=7
-      const daysUntilNextMon = 8 - dayNum;
-      return addDaysToYmd(dateStr, daysUntilNextMon);
+      const dayNum = d.getUTCDay() || 7;
+      return addDaysToYmd(dateStr, 8 - dayNum);
     }
 
-    /**
-     * Evaluate quota, last purchase date/time, and next eligible purchase date
-     * dynamically for ANY commodity ('minyak' | 'gas' | 'beras') based on unitPolicy!
-     */
     function evaluateCommodityQuota(citizen, itemKey, refDateStr, excludeTxId = null) {
       const rule = unitPolicy.rules[itemKey] || getDefaultPolicy().rules[itemKey];
       const maxQty = Math.max(1, Number(rule.maxQty || 1));
@@ -1656,7 +1798,6 @@
       const hasNik = citizen && citizen.nik && citizen.nik.length === 16;
       const hasKk = citizen && citizen.kk && citizen.kk.length === 16;
 
-      // Filter history matching this citizen's keyBasis (per NIK or per KK)
       let relevantHistory = [];
       if (citizen) {
         relevantHistory = transactions.filter(t => {
@@ -1668,36 +1809,28 @@
         });
       }
 
-      // Sort descending by date + time to find latest purchase
       const allSorted = [...relevantHistory].sort((a, b) => {
         const cmp = String(b.date || '').localeCompare(String(a.date || ''));
         return cmp !== 0 ? cmp : String(b.time || '').localeCompare(String(a.time || ''));
       });
       const lastTxAny = allSorted[0] || null;
-
-      // Purchases up to refDateStr (for cooldown calculation)
       const priorSorted = allSorted.filter(t => t.date && t.date <= refDateStr);
       const lastTxPrior = priorSorted[0] || null;
 
-      // Usage within the active period (daily / weekly / monthly)
       const targetPeriodKey = getPeriodKey(refDateStr, period);
       const periodTxs = relevantHistory.filter(t => getPeriodKey(t.date, period) === targetPeriodKey);
       const used = periodTxs.reduce((sum, t) => sum + Number(t.qty || 0), 0);
       const rem = Math.max(0, maxQty - used);
 
-      // Cooldown check
       let cooldownActive = false;
       let nextCooldownDate = null;
       let effectiveCooldownDays = cooldownDays;
       if (cooldownDays > 0 && lastTxPrior) {
         effectiveCooldownDays = (itemKey === 'gas' && Number(lastTxPrior.qty || 1) >= 2) ? (cooldownDays * 2) : cooldownDays;
         nextCooldownDate = addDaysToYmd(lastTxPrior.date, effectiveCooldownDays);
-        if (refDateStr < nextCooldownDate) {
-          cooldownActive = true;
-        }
+        if (refDateStr < nextCooldownDate) cooldownActive = true;
       }
 
-      // Same-KK other member alert (for nik_warn_kk mode)
       let sameKkOtherTxs = [];
       if (keyBasis === 'nik_warn_kk' && hasKk) {
         sameKkOtherTxs = transactions.filter(t =>
@@ -1709,47 +1842,19 @@
         );
       }
 
-      // Compute exact "Bisa beli lagi mulai kapan" date
       const periodResetDate = getNextPeriodResetDate(refDateStr, period);
       let nextEligibleDate = null;
       if (rem <= 0) {
         nextEligibleDate = periodResetDate;
-        if (nextCooldownDate && nextCooldownDate > nextEligibleDate) {
-          nextEligibleDate = nextCooldownDate;
-        }
+        if (nextCooldownDate && nextCooldownDate > nextEligibleDate) nextEligibleDate = nextCooldownDate;
       } else if (cooldownActive && nextCooldownDate) {
         nextEligibleDate = nextCooldownDate;
       }
 
       return {
-        rule,
-        enabled: rule.enabled !== false,
-        period,
-        keyBasis,
-        maxQty,
-        used,
-        rem,
-        cooldownDays: effectiveCooldownDays,
-        cooldownActive,
-        lastTx: lastTxPrior || lastTxAny,
-        nextEligibleDate,
-        periodResetDate,
-        sameKkOtherTxs
-      };
-    }
-
-    function getQuotaStatusForCitizen(citizen, refDateStr, excludeTxId = null) {
-      const m = evaluateCommodityQuota(citizen, 'minyak', refDateStr, excludeTxId);
-      const g = evaluateCommodityQuota(citizen, 'gas', refDateStr, excludeTxId);
-      const b = evaluateCommodityQuota(citizen, 'beras', refDateStr, excludeTxId);
-      return {
-        minyak: m,
-        gas: g,
-        beras: b,
-        oilUsed: m.used, oilMax: m.maxQty, oilRem: m.rem,
-        gasUsed: g.used, gasMax: g.maxQty, gasRem: g.rem,
-        gasCooldownActive: g.cooldownActive, gasNextAllowedDate: g.nextEligibleDate, gasLastTx: g.lastTx, gasCooldownDays: g.cooldownDays,
-        riceUsed: b.used, riceMax: b.maxQty, riceRem: b.rem
+        rule, enabled: rule.enabled !== false, period, keyBasis, maxQty, used, rem,
+        cooldownDays: effectiveCooldownDays, cooldownActive, lastTx: lastTxPrior || lastTxAny,
+        nextEligibleDate, periodResetDate, sameKkOtherTxs
       };
     }
 
@@ -1990,9 +2095,13 @@
       if (selected) {
         const hasNik = selected.nik && selected.nik.length === 16;
         const hasKk = selected.kk && selected.kk.length === 16;
-        const statusHtml = (hasNik && hasKk)
+        const isIdentical = isIdenticalNikKk(selected.nik, selected.kk);
+        let statusHtml = (hasNik && hasKk)
           ? `<span class="tag tag-green">✅ DATA LENGKAP (NIK &amp; KK)</span>`
           : (hasNik ? `<span class="tag tag-warn">⚠️ NIK ADA • NO. KK BELUM ADA</span>` : `<span class="tag tag-info">ℹ️ NO. KK ADA • NIK BELUM ADA</span>`);
+        if (isIdentical) {
+          statusHtml += ` <span class="tag tag-warn" style="border-color:#F59E0B;">⚠️ NIK = KK (Cek Ulang)</span>`;
+        }
 
         let completeInlineHtml = '';
         if (!hasKk) {
@@ -2015,7 +2124,6 @@
             </div>`;
         }
 
-        // Anti-KTP Titipan Alert: Check if another member in the same KK already bought any commodity in active period
         let sameKkAlertHtml = '';
         if (hasKk) {
           const kkTxs = transactions.filter(t => t.kk === selected.kk && (
@@ -2061,7 +2169,7 @@
         }
 
         container.innerHTML = `
-          <div class="profile-box">
+          <div class="profile-box" style="${isIdentical ? 'border-color:#F59E0B;' : ''}">
             <div class="profile-header">
               <div>
                 <h3 class="citizen-name">${escapeHtml(selected.name)}</h3>
@@ -2070,9 +2178,16 @@
               <button type="button" class="btn btn-outline btn-sm" onclick="openQrCardModal('${selected.id}')">🪪 Kartu QR</button>
             </div>
             <div class="id-grid">
-              <div class="id-cell"><div class="id-label">No. NIK (KTP)</div><div class="id-val">${hasNik ? selected.nik : '<span style="color:#D97706;">Belum diisi</span>'}</div></div>
-              <div class="id-cell"><div class="id-label">No. KK (Keluarga)</div><div class="id-val">${hasKk ? selected.kk : '<span style="color:#D97706;">Belum diisi</span>'}</div></div>
+              <div class="id-cell">
+                <div class="id-label"><span>No. NIK (KTP)</span>${hasNik ? renderCopyBtn(selected.nik, 'NIK') : ''}</div>
+                <div class="id-val">${hasNik ? selected.nik : '<span style="color:#D97706;">Belum diisi</span>'}</div>
+              </div>
+              <div class="id-cell">
+                <div class="id-label"><span>No. KK (Keluarga)</span>${hasKk ? renderCopyBtn(selected.kk, 'No. KK') : ''}</div>
+                <div class="id-val">${hasKk ? selected.kk : '<span style="color:#D97706;">Belum diisi</span>'}</div>
+              </div>
             </div>
+            ${isIdentical ? `<div style="background:#FFFBEB; border:1px solid #F59E0B; border-radius:7px; padding:6px 8px; font-size:11px; color:#92400E; margin-bottom:6px;">⚠️ <strong>NIK &amp; No. KK identik.</strong> Salah satu nomor kemungkinan belum sesuai dokumen asli. <button type="button" class="btn btn-edit-outline btn-sm" style="min-height:24px; padding:2px 6px; margin-left:4px;" onclick="openEditCitizenModal('${selected.id}')">Perbaiki</button></div>` : ''}
             ${completeInlineHtml}
             ${sameKkAlertHtml}
             ${kkFamilyBoxHtml}
@@ -2167,7 +2282,7 @@
     }
 
     /* =====================================================================
-       COMMODITY CARDS WITH UNIVERSAL "TERAKHIR BELI & BISA BELI LAGI KAPAN"
+       COMMODITY CARDS
     ===================================================================== */
     function setTxDatePreset(preset) {
       selectedDateStr = (preset === 'yesterday') ? getYesterdayStr() : getTodayStr();
@@ -2465,10 +2580,11 @@
     }
 
     /* =====================================================================
-       POLICY MODAL (DYNAMIC PER-UNIT CONFIGURATION UI)
+       POLICY MODAL (NO PIN ADMIN - EDITABLE ORG NAME & MANAGER NAME)
     ===================================================================== */
     function openPolicyModal() {
       document.getElementById('policyOrgNameInput').value = unitPolicy.orgName || 'KDKMP Selagedang';
+      document.getElementById('policyManagerNameInput').value = unitPolicy.managerName || '';
 
       const b = unitPolicy.rules.beras;
       document.getElementById('polBerasEnabled').checked = b.enabled !== false;
@@ -2499,6 +2615,7 @@
 
     function savePolicySettings() {
       const nextOrg = (document.getElementById('policyOrgNameInput').value || '').trim() || 'KDKMP Selagedang';
+      const nextMgr = (document.getElementById('policyManagerNameInput').value || '').trim();
       const bMax = Math.max(1, Math.min(50, parseInt(document.getElementById('polBerasMaxQty').value, 10) || 5));
       const mMax = Math.max(1, Math.min(20, parseInt(document.getElementById('polMinyakMaxQty').value, 10) || 1));
       const gMax = Math.max(1, Math.min(20, parseInt(document.getElementById('polGasMaxQty').value, 10) || 4));
@@ -2506,6 +2623,7 @@
 
       unitPolicy = {
         orgName: nextOrg,
+        managerName: nextMgr,
         rules: {
           beras: {
             enabled: document.getElementById('polBerasEnabled').checked,
@@ -2542,7 +2660,7 @@
       queueCloudSync('put', 'settings/policy', unitPolicy);
       closePolicyModal();
       refreshAllUI();
-      showToast(`✅ Aturan kuota unit "${nextOrg}" berhasil disimpan & diterapkan!`);
+      showToast(`✅ Pengaturan unit "${nextOrg}" berhasil disimpan!`);
     }
 
     function updatePolicyUI() {
@@ -2562,7 +2680,7 @@
     }
 
     /* =====================================================================
-       EDIT / DELETE TX & CITIZEN + DATABASE VIEW
+       EDIT / DELETE TX & CITIZEN + FILTERED HISTORY & PDF PRINT
     ===================================================================== */
     function openEditTxModal(txId) {
       const tx = transactions.find(t => t.id === txId);
@@ -2647,6 +2765,8 @@
       nikEl.value = cleanDigits(nikEl.value); kkEl.value = cleanDigits(kkEl.value);
       document.getElementById('editCitizenNikLen').textContent = `${nikEl.value.length}/16`;
       document.getElementById('editCitizenKkLen').textContent = `${kkEl.value.length}/16`;
+      const warnEl = document.getElementById('editIdenticalWarn');
+      if (warnEl) warnEl.style.display = isIdenticalNikKk(nikEl.value, kkEl.value) ? 'block' : 'none';
     }
     function saveEditedCitizen() {
       const c = citizens.find(x => x.id === document.getElementById('editCitizenId').value);
@@ -2698,11 +2818,14 @@
             <thead><tr><th>Jam</th><th>Nama Warga</th><th>Komoditas</th><th>NIK / KK</th><th>Aksi</th></tr></thead>
             <tbody>
               ${list.slice(0, 20).map(t => `
-                <tr>
+                <tr class="${isIdenticalNikKk(t.nik, t.kk) ? 'row-identical' : ''}">
                   <td style="white-space:nowrap; font-family:monospace;">${t.time || '-'}</td>
                   <td><strong>${escapeHtml(t.name)}</strong></td>
                   <td><span class="tag ${t.isEmergency ? 'tag-emergency' : 'tag-green'}">${escapeHtml(t.itemLabel)}</span></td>
-                  <td style="font-family:monospace; font-size:11px;">${t.nik ? `NIK:${t.nik}` : ''}${t.nik && t.kk ? '<br>' : ''}${t.kk ? `KK:${t.kk}` : ''}</td>
+                  <td style="font-family:monospace; font-size:11px; white-space:nowrap;">
+                    ${t.nik ? `NIK:${t.nik}${renderCopyBtn(t.nik, 'NIK')}` : ''}${t.nik && t.kk ? '<br>' : ''}${t.kk ? `KK:${t.kk}${renderCopyBtn(t.kk, 'No. KK')}` : ''}
+                    ${isIdenticalNikKk(t.nik, t.kk) ? '<br><span class="tag tag-warn" style="margin-top:2px;">⚠️ NIK=KK</span>' : ''}
+                  </td>
                   <td style="white-space:nowrap;">
                     <button type="button" class="btn btn-edit-outline btn-sm" onclick="openEditTxModal('${t.id}')">✏️ Edit</button>
                     <button type="button" class="btn btn-danger-outline btn-sm" onclick="deleteTransaction('${t.id}')">Hapus</button>
@@ -2715,12 +2838,139 @@
 
     function setDbFilter(flt) {
       dbFilter = flt;
-      ['fltAll', 'fltGenericName', 'fltNoKk', 'fltNoNik', 'fltComplete'].forEach(id => {
+      ['fltAll', 'fltIdentical', 'fltGenericName', 'fltNoKk', 'fltNoNik', 'fltComplete'].forEach(id => {
         const el = document.getElementById(id); if (el) el.classList.remove('active');
       });
-      const map = { all: 'fltAll', generic_name: 'fltGenericName', missing_kk: 'fltNoKk', missing_nik: 'fltNoNik', complete: 'fltComplete' };
+      const map = { all: 'fltAll', identical_id: 'fltIdentical', generic_name: 'fltGenericName', missing_kk: 'fltNoKk', missing_nik: 'fltNoNik', complete: 'fltComplete' };
       if (map[flt] && document.getElementById(map[flt])) document.getElementById(map[flt]).classList.add('active');
       renderDatabaseTab();
+    }
+
+    function onTxPeriodTypeChange() {
+      const pType = document.getElementById('txFilterPeriodType').value;
+      document.getElementById('txFilterDateWrap').style.display = (pType === 'day') ? 'block' : 'none';
+      document.getElementById('txFilterMonthWrap').style.display = (pType === 'month') ? 'block' : 'none';
+      if (pType === 'day' && !document.getElementById('txFilterDate').value) {
+        document.getElementById('txFilterDate').value = getTodayStr();
+      }
+      if (pType === 'month' && !document.getElementById('txFilterMonth').value) {
+        document.getElementById('txFilterMonth').value = getMonthKey(getTodayStr());
+      }
+      renderDatabaseTab();
+    }
+
+    function resetTxFilters() {
+      document.getElementById('txFilterItem').value = 'all';
+      document.getElementById('txFilterPeriodType').value = 'all';
+      document.getElementById('txSearchInput').value = '';
+      onTxPeriodTypeChange();
+    }
+
+    function getFilteredTransactions() {
+      const itemFlt = document.getElementById('txFilterItem')?.value || 'all';
+      const periodType = document.getElementById('txFilterPeriodType')?.value || 'all';
+      const dateVal = document.getElementById('txFilterDate')?.value || '';
+      const monthVal = document.getElementById('txFilterMonth')?.value || '';
+      const txQuery = (document.getElementById('txSearchInput')?.value || '').trim().toLowerCase();
+
+      return transactions.filter(t => {
+        if (itemFlt !== 'all' && t.item !== itemFlt) return false;
+        if (periodType === 'day' && dateVal && t.date !== dateVal) return false;
+        if (periodType === 'month' && monthVal && getMonthKey(t.date) !== monthVal) return false;
+        if (txQuery) {
+          const hit = (t.name && t.name.toLowerCase().includes(txQuery)) ||
+                      (t.itemLabel && t.itemLabel.toLowerCase().includes(txQuery)) ||
+                      (t.date && t.date.includes(txQuery)) ||
+                      (t.nik && t.nik.includes(txQuery)) ||
+                      (t.kk && t.kk.includes(txQuery));
+          if (!hit) return false;
+        }
+        return true;
+      });
+    }
+
+    function printFilteredTransactionsPdf() {
+      const list = getFilteredTransactions();
+      if (list.length === 0) return showToast('Tidak ada data transaksi pada filter saat ini untuk dicetak.', 'warn');
+
+      const orgName = unitPolicy.orgName || 'KDKMP Selagedang';
+      const mgrName = unitPolicy.managerName || '________________________';
+      const itemFlt = document.getElementById('txFilterItem').value;
+      const periodType = document.getElementById('txFilterPeriodType').value;
+      const dateVal = document.getElementById('txFilterDate').value;
+      const monthVal = document.getElementById('txFilterMonth').value;
+
+      const itemNames = { all: 'Semua Komoditas Sembako', gas: 'Gas LPG 3kg', minyak: 'Minyak Goreng (Minyakita)', beras: 'Beras SPHP' };
+      let periodText = 'Semua Periode';
+      if (periodType === 'day' && dateVal) periodText = `Tanggal ${formatDateIndo(dateVal)}`;
+      else if (periodType === 'month' && monthVal) periodText = `Bulan ${formatMonthIndo(monthVal)}`;
+
+      const totalQty = list.reduce((s, t) => s + Number(t.qty || 0), 0);
+      const printNow = new Date();
+      const printStamp = `${formatDateIndo(getTodayStr())} ${String(printNow.getHours()).padStart(2, '0')}:${String(printNow.getMinutes()).padStart(2, '0')} WIB`;
+
+      const unitMap = { gas: 'Tbg', minyak: 'L', beras: 'Pack' };
+      const sumUnit = itemFlt === 'all' ? 'Unit' : (unitMap[itemFlt] || 'Unit');
+
+      const rowsHtml = list.map((t, idx) => {
+        const isIden = isIdenticalNikKk(t.nik, t.kk);
+        const note = t.isEmergency
+          ? `DARURAT${t.emergencyReason ? ': ' + escapeHtml(t.emergencyReason) : ''}`
+          : (isIden ? 'NIK=KK (Cek Ulang)' : 'Normal');
+        return `
+          <tr>
+            <td style="text-align:center;">${idx + 1}</td>
+            <td class="pr-mono">${formatDateIndo(t.date)}<br>${t.time || '-'}</td>
+            <td><strong>${escapeHtml(t.name)}</strong></td>
+            <td class="pr-mono">${t.nik || '-'}</td>
+            <td class="pr-mono">${t.kk || '-'}</td>
+            <td>${escapeHtml(t.itemLabel)}</td>
+            <td style="text-align:center;"><strong>${t.qty}</strong></td>
+            <td class="${isIden || t.isEmergency ? 'pr-warn' : ''}">${note}</td>
+          </tr>`;
+      }).join('');
+
+      document.getElementById('printReportArea').innerHTML = `
+        <div class="pr-header">
+          <div>
+            <div class="pr-org">${escapeHtml(orgName)}</div>
+            <div class="pr-title">Laporan Transaksi ${escapeHtml(itemNames[itemFlt] || 'Sembako')} — ${escapeHtml(periodText)}</div>
+          </div>
+          <div class="pr-meta">
+            Dicetak: ${printStamp}<br>
+            Jumlah Data: ${list.length} transaksi
+          </div>
+        </div>
+        <table class="pr-table">
+          <thead>
+            <tr>
+              <th style="width:32px; text-align:center;">No</th>
+              <th style="width:95px;">Tanggal / Jam</th>
+              <th>Nama Warga</th>
+              <th style="width:128px;">No. NIK (16 Digit)</th>
+              <th style="width:128px;">No. KK (16 Digit)</th>
+              <th>Komoditas</th>
+              <th style="width:45px; text-align:center;">Qty</th>
+              <th style="width:120px;">Keterangan</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+        <div class="pr-summary">
+          <span>Total Baris Transaksi: ${list.length}</span>
+          <span>Total Kuantitas (${escapeHtml(itemNames[itemFlt])}): ${totalQty} ${sumUnit}</span>
+        </div>
+        <div class="pr-sign">
+          <div class="pr-sign-box">
+            <div>${escapeHtml(orgName)}, ${formatDateIndo(getTodayStr())}</div>
+            <div>Manager / Penanggung Jawab,</div>
+            <div class="pr-sign-space"></div>
+            <div><strong>${escapeHtml(mgrName)}</strong></div>
+          </div>
+        </div>
+      `;
+
+      window.print();
     }
 
     function syncBatchSphpDropdown() {
@@ -2780,9 +3030,22 @@
       document.getElementById('statGasWeek').textContent = transactions.filter(t => t.item === 'gas' && getMonthKey(t.date) === curMonth).reduce((s, t) => s + Number(t.qty || 0), 0) + ' Tbg';
       document.getElementById('statRiceWeek').textContent = transactions.filter(t => t.item === 'beras' && getWeekKey(t.date) === curWeek).reduce((s, t) => s + Number(t.qty || 0), 0) + ' Pack';
 
+      // Counters for generic names & identical NIK=KK
+      const genericCount = citizens.filter(c => isGenericWargaName(c.name)).length;
+      document.getElementById('genericWargaCountText').textContent = genericCount;
+      document.getElementById('fltGenericCount').textContent = genericCount;
+      document.getElementById('genericWargaAlertBox').style.display = genericCount > 0 ? 'block' : 'none';
+      document.getElementById('fltGenericName').style.display = genericCount > 0 ? 'inline-flex' : 'none';
+
+      const identicalCount = citizens.filter(c => isIdenticalNikKk(c.nik, c.kk)).length;
+      document.getElementById('identicalIdCountText').textContent = identicalCount;
+      document.getElementById('fltIdenticalCount').textContent = identicalCount;
+      document.getElementById('identicalIdAlertBox').style.display = identicalCount > 0 ? 'block' : 'none';
+
       const q = (document.getElementById('dbSearchInput').value || '').trim().toLowerCase();
       const filtered = citizens.filter(c => {
         const hasNik = c.nik && c.nik.length === 16, hasKk = c.kk && c.kk.length === 16;
+        if (dbFilter === 'identical_id' && !isIdenticalNikKk(c.nik, c.kk)) return false;
         if (dbFilter === 'generic_name' && !isGenericWargaName(c.name)) return false;
         if (dbFilter === 'missing_kk' && hasKk) return false;
         if (dbFilter === 'missing_nik' && hasNik) return false;
@@ -2795,16 +3058,28 @@
         ? `<div style="text-align:center; padding:14px; color:#64748B;">Tidak ada data warga.</div>`
         : `<div class="table-wrap table-scroll-box"><table class="excel-table"><thead><tr><th>Nama Warga</th><th>No. NIK</th><th>No. KK</th><th>Status</th><th>Aksi</th></tr></thead><tbody>${filtered.map(c => {
             const hasNik = c.nik && c.nik.length === 16, hasKk = c.kk && c.kk.length === 16;
-            const badge = (hasNik && hasKk) ? '<span class="tag tag-green">Lengkap</span>' : (!hasKk ? '<span class="tag tag-warn">Kurang KK</span>' : '<span class="tag tag-info">Kurang NIK</span>');
-            return `<tr><td><strong>${escapeHtml(c.name)}</strong></td><td style="font-family:monospace;">${hasNik ? c.nik : '-'}</td><td style="font-family:monospace;">${hasKk ? c.kk : '-'}</td><td>${badge}</td><td style="white-space:nowrap;"><button type="button" class="btn btn-green btn-sm" onclick="openCitizenInPos('${c.id}')">Kasir</button> <button type="button" class="btn btn-outline btn-sm" onclick="openQrCardModal('${c.id}')">QR</button> <button type="button" class="btn btn-edit-outline btn-sm" onclick="openEditCitizenModal('${c.id}')">✏️ Edit</button> <button type="button" class="btn btn-danger-outline btn-sm" onclick="deleteCitizen('${c.id}')">🗑️</button></td></tr>`;
+            const isIden = isIdenticalNikKk(c.nik, c.kk);
+            const badge = isIden
+              ? '<span class="tag tag-warn" style="border-color:#F59E0B;">⚠️ NIK = KK</span>'
+              : ((hasNik && hasKk) ? '<span class="tag tag-green">Lengkap</span>' : (!hasKk ? '<span class="tag tag-warn">Kurang KK</span>' : '<span class="tag tag-info">Kurang NIK</span>'));
+            return `<tr class="${isIden ? 'row-identical' : ''}"><td><strong>${escapeHtml(c.name)}</strong></td><td style="font-family:monospace; white-space:nowrap;">${hasNik ? c.nik + renderCopyBtn(c.nik, 'NIK') : '-'}</td><td style="font-family:monospace; white-space:nowrap;">${hasKk ? c.kk + renderCopyBtn(c.kk, 'No. KK') : '-'}</td><td>${badge}</td><td style="white-space:nowrap;"><button type="button" class="btn btn-green btn-sm" onclick="openCitizenInPos('${c.id}')">Kasir</button> <button type="button" class="btn btn-outline btn-sm" onclick="openQrCardModal('${c.id}')">QR</button> <button type="button" class="btn btn-edit-outline btn-sm" onclick="openEditCitizenModal('${c.id}')">✏️ Edit</button> <button type="button" class="btn btn-danger-outline btn-sm" onclick="deleteCitizen('${c.id}')">🗑️</button></td></tr>`;
           }).join('')}</tbody></table></div>`;
 
-      const txQuery = (document.getElementById('txSearchInput')?.value || '').trim().toLowerCase();
-      const filteredTxs = txQuery ? transactions.filter(t => (t.name && t.name.toLowerCase().includes(txQuery)) || (t.itemLabel && t.itemLabel.toLowerCase().includes(txQuery)) || (t.date && t.date.includes(txQuery)) || (t.nik && t.nik.includes(txQuery)) || (t.kk && t.kk.includes(txQuery))) : transactions;
+      const filteredTxs = getFilteredTransactions();
+      const totalQty = filteredTxs.reduce((s, t) => s + Number(t.qty || 0), 0);
+      const itemFlt = document.getElementById('txFilterItem')?.value || 'all';
+      const unitMap = { gas: 'Tabung', minyak: 'Liter', beras: 'Pack', all: 'Unit' };
       document.getElementById('txCountBadge').textContent = `${filteredTxs.length} catatan`;
+      document.getElementById('txFilterKpiBar').innerHTML = `
+        <span>Menampilkan <strong>${filteredTxs.length} transaksi</strong></span>
+        <span>Total Qty: <strong>${totalQty} ${unitMap[itemFlt] || 'Unit'}</strong></span>
+      `;
       document.getElementById('fullTxTableContainer').innerHTML = filteredTxs.length === 0
-        ? `<div style="text-align:center; padding:14px; color:#64748B;">Tidak ada riwayat transaksi.</div>`
-        : `<div class="table-wrap table-scroll-box"><table class="excel-table"><thead><tr><th>Tanggal</th><th>Nama Warga</th><th>Komoditas</th><th>Qty</th><th>NIK / No. KK</th><th>Aksi</th></tr></thead><tbody>${filteredTxs.slice(0, 500).map(t => `<tr><td style="white-space:nowrap;">${formatDateIndo(t.date)} <span style="color:#64748B;">${t.time || ''}</span></td><td><strong>${escapeHtml(t.name)}</strong></td><td>${t.isEmergency ? `<span class="tag tag-emergency">${escapeHtml(t.itemLabel)}</span>` : escapeHtml(t.itemLabel)}</td><td><strong>${t.qty}</strong></td><td style="font-family:monospace; font-size:11px;">${t.nik ? `NIK:${t.nik}` : ''}${t.nik && t.kk ? '<br>' : ''}${t.kk ? `KK:${t.kk}` : ''}</td><td style="white-space:nowrap;"><button type="button" class="btn btn-edit-outline btn-sm" onclick="openEditTxModal('${t.id}')">✏️ Edit</button> <button type="button" class="btn btn-danger-outline btn-sm" onclick="deleteTransaction('${t.id}')">Hapus</button></td></tr>`).join('')}</tbody></table></div>`;
+        ? `<div style="text-align:center; padding:14px; color:#64748B;">Tidak ada riwayat transaksi sesuai filter.</div>`
+        : `<div class="table-wrap table-scroll-box"><table class="excel-table"><thead><tr><th>Tanggal</th><th>Nama Warga</th><th>Komoditas</th><th>Qty</th><th>NIK / No. KK</th><th>Aksi</th></tr></thead><tbody>${filteredTxs.slice(0, 500).map(t => {
+            const isIden = isIdenticalNikKk(t.nik, t.kk);
+            return `<tr class="${isIden ? 'row-identical' : ''}"><td style="white-space:nowrap;">${formatDateIndo(t.date)} <span style="color:#64748B;">${t.time || ''}</span></td><td><strong>${escapeHtml(t.name)}</strong></td><td>${t.isEmergency ? `<span class="tag tag-emergency">${escapeHtml(t.itemLabel)}</span>` : escapeHtml(t.itemLabel)}</td><td><strong>${t.qty}</strong></td><td style="font-family:monospace; font-size:11px; white-space:nowrap;">${t.nik ? `NIK:${t.nik}${renderCopyBtn(t.nik, 'NIK')}` : ''}${t.nik && t.kk ? '<br>' : ''}${t.kk ? `KK:${t.kk}${renderCopyBtn(t.kk, 'No. KK')}` : ''}${isIden ? '<br><span class="tag tag-warn" style="margin-top:2px;">⚠️ NIK=KK</span>' : ''}</td><td style="white-space:nowrap;"><button type="button" class="btn btn-edit-outline btn-sm" onclick="openEditTxModal('${t.id}')">✏️ Edit</button> <button type="button" class="btn btn-danger-outline btn-sm" onclick="deleteTransaction('${t.id}')">Hapus</button></td></tr>`;
+          }).join('')}</tbody></table></div>`;
     }
 
     function openCitizenInPos(id) { switchView('pos'); selectCitizen(id); }
@@ -2823,7 +3098,7 @@
     }
 
     function backupJSON() {
-      const blob = new Blob([JSON.stringify({ app: 'KDKMP_Kasir_Kuota_v40', exportedAt: new Date().toISOString(), policy: unitPolicy, citizens, transactions }, null, 2)], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify({ app: 'KDKMP_Kasir_Kuota_v41', exportedAt: new Date().toISOString(), policy: unitPolicy, citizens, transactions }, null, 2)], { type: 'application/json' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `Backup_KDKMP_${getTodayStr()}.json`; a.click();
     }
 
